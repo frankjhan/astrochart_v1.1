@@ -76,7 +76,17 @@ button {
 }
 button.ghost { background: #e9e9ee; color: var(--fg); }
 button:disabled { opacity: 0.45; cursor: default; }
-.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+a.btn-link {
+  display: inline-block;
+  font-size: 15px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: #e9e9ee;
+  color: var(--fg);
+  text-decoration: none;
+}
+a.btn-link:active { opacity: 0.7; }
 button:active { opacity: 0.7; }
 .tabs {
   display: flex;
@@ -155,7 +165,7 @@ tr:last-child td { border-bottom: none; }
 .qy { font-size: 13px; color: var(--muted); margin: 6px 0; }
 .pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
 .pill-title { font-size: 12px; color: var(--muted); min-width: 32px; }
-.pill { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 13px; background: #fff; white-space: nowrap; }
+.pill { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 13px; background: #fff; white-space: nowrap; cursor: pointer; }
 .pill.sel { border-color: var(--accent); color: var(--accent); font-weight: 600; background: #eef1fb; }
 .sel-line { font-size: 13px; margin: 4px 0; }
 /* ---- 階段④ 塔羅 ---- */
@@ -198,8 +208,8 @@ tr:last-child td { border-bottom: none; }
 </head>
 <body>
 <header>
-  <h1>AstroChart 星盤<span class="ver">v1.1.0</span></h1>
-  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋八字＋塔羅 ・ 階段④＋§7（2026-12-10）</div>
+  <h1>AstroChart 星盤<span class="ver">v1.2.0</span></h1>
+  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋八字＋塔羅＋影片 ・ 階段④尾巴（2026-12-11）</div>
 </header>
 <section class="form">
   <div class="row">
@@ -230,11 +240,12 @@ tr:last-child td { border-bottom: none; }
   <button class="tab" data-tab="transit">西洋流年</button>
   <button class="tab" data-tab="bazi">八字</button>
   <button class="tab" data-tab="tarot">塔羅</button>
+  <button class="tab" data-tab="video">影片</button>
 </nav>
 <main>
   <section id="tab-natal">
-    <details class="card" open><summary>本命四角（ASC／MC）</summary><div class="panel" id="natal-angles"></div></details>
-    <details class="card" open><summary>本命行星（熱帶黃道 ・ 10 顆）</summary><div class="panel" id="natal-points"></div></details>
+    <details class="card"><summary>本命四角（ASC／MC）</summary><div class="panel" id="natal-angles"></div></details>
+    <details class="card"><summary>本命行星（熱帶黃道 ・ 10 顆）</summary><div class="panel" id="natal-points"></div></details>
     <details class="card"><summary>宮頭（12 宮）</summary><div class="panel" id="natal-cusps"></div></details>
     <details class="card"><summary>本命相位</summary><div class="panel" id="natal-aspects"></div></details>
     <details class="card"><summary>解讀</summary><div class="interp-body">解讀文字庫將於後續階段移植；此區用於示範「預設收合＋A－／A＋ 字級調整（標題固定）」。</div></details>
@@ -246,8 +257,8 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><label>　</label><button id="btn-transit">更新流年</button></div>
     </div>
     <div class="sub" id="transit-info"></div>
-    <details class="card" open><summary>行運行星（12 顆，含凱龍、北交）</summary><div class="panel" id="transit-points"></div></details>
-    <details class="card" open><summary>行運相位（行運星 vs 本命星）</summary><div class="panel" id="transit-aspects"></div></details>
+    <details class="card"><summary>行運行星（12 顆，含凱龍、北交）</summary><div class="panel" id="transit-points"></div></details>
+    <details class="card"><summary>行運相位（行運星 vs 本命星）</summary><div class="panel" id="transit-aspects"></div></details>
     <details class="card"><summary>解讀</summary><div class="interp-body">解讀文字庫將於後續階段移植；此區用於示範「預設收合＋A－／A＋ 字級調整（標題固定）」。</div></details>
   </section>
   <section id="tab-bazi" class="hidden">
@@ -256,8 +267,8 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><span class="field-label">日界規則</span><label class="chk"><input type="checkbox" id="b-zi"> 子時跨日（23:00 後算隔日）</label></div>
       <div class="field"><label>　</label><span class="sub">大運以出生時區之年柱陰陽＋性別判定順逆</span></div>
     </div>
-    <details class="card" open><summary>八字命盤（四柱・十神・藏干・五行）</summary><div class="panel" id="bazi-chart"></div></details>
-    <details class="card" open><summary>運勢推移（大運・流年・流月・流日／時）</summary><div class="panel" id="bazi-fortune"></div></details>
+    <details class="card"><summary>八字命盤（四柱・十神・藏干・五行）</summary><div class="panel" id="bazi-chart"></div></details>
+    <details class="card"><summary>運勢推移（大運・流年・流月・流日／時）</summary><div class="panel" id="bazi-fortune"></div></details>
   </section>
   <section id="tab-tarot" class="hidden">
     <div class="row">
@@ -266,6 +277,14 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><label>　</label><div class="btn-row"><button id="btn-tarot-draw">抽牌</button><button class="ghost" id="btn-tarot-copy" disabled title="複製上一次抽牌的問題與牌名">複製上次抽牌</button></div></div>
     </div>
     <div class="panel" id="tarot-result"><p class="sub">填寫問題（可留空）、選擇牌陣後按「抽牌」。每次抽牌都會重新洗牌，每張牌獨立 50% 逆位。</p></div>
+  </section>
+  <section id="tab-video" class="hidden">
+    <div class="row">
+      <div class="field"><label for="yt-url">影片網址</label><input type="url" id="yt-url" placeholder="https://www.youtube.com/watch?v=..."></div>
+      <div class="field"><label>　</label><div class="btn-row"><button id="btn-yt-load">載入影片</button><a class="ghost btn-link" id="yt-open" href="https://m.youtube.com" target="_blank" rel="noopener">新視窗開啟</a></div></div>
+    </div>
+    <div class="sub">此區需要網路。部分影片禁止嵌入，若下方空白請改用「新視窗開啟」。</div>
+    <div class="panel" id="yt-frame-host"><p class="sub">貼上 YouTube 網址後按「載入影片」（或直接按 Enter）。</p></div>
   </section>
   <details class="card"><summary>關於與使用說明</summary><div class="panel sub">
     <p>本檔為單檔離線版：星曆核心（WASM）與資料以 base64 內嵌，無需網路、雙擊即可開啟。</p>
@@ -1809,8 +1828,9 @@ function findAdjacentJie(birth, zone, forward) {
  * @param isMale            性別（男＝陽年順行判定用）
  * @param reference         參考時刻（通常是「現在」，民事時間）
  * @param ziHourChangesDay  子初換日旗標
- * @param options           可選選取項：{ solarYear, monthIndex, date }
- *                          對應 Kotlin 的 requestedSolarYear / requestedMonthIndex / requestedDate
+ * @param options           可選選取項：{ solarYear, monthIndex, date, hour }
+ *                          對應 Kotlin 的 requestedSolarYear / requestedMonthIndex / requestedDate；
+ *                          hour＝時辰索引 0..11（子→丑…），釘選後流時以該時辰為 selected
  * @returns BaziFortunes：{ forward, startDate, reference, selectedSolarYear,
  *   selectedMonthIndex, selectedMonthStart, selectedDate, major, years, months, days, hours }
  *   各 LuckPillar：{ label, pillar, selected, date }（date 為 { year, month, day } 或 null）
@@ -1819,6 +1839,7 @@ function calculateFortunes(chart, zone, isMale, reference, ziHourChangesDay, opt
   const requestedSolarYear = options.solarYear ?? null;
   const requestedMonthIndex = options.monthIndex ?? null;
   const requestedDate = options.date ?? null;
+  const requestedHour = options.hour ?? null;
 
   const forward = chart.pillars[0].stem.yang === isMale;
   const term = findAdjacentJie(chart.solarAdjustedBirth, zone, forward);
@@ -1932,8 +1953,12 @@ function calculateFortunes(chart, zone, isMale, reference, ziHourChangesDay, opt
   const selectedDayEntry = days.find(x => x.date && dateEquals(x.date, selectedDate));
   const selectedDayPillar = selectedDayEntry.pillar;
 
-  // 流時：以所選日日干起五鼠遁，排 12 時辰
+  // 流時：以所選日日干起五鼠遁，排 12 時辰；
+  // selected 判定：有釘選時辰（options.hour）以釘選為準，否則跟隨參考時刻（且需所選日＝今天）
   const natalDayStemIndex = STEMS.indexOf(selectedDayPillar.stem);
+  const selectedHourIndex = requestedHour === null
+    ? -1
+    : Math.min(11, Math.max(0, Math.trunc(requestedHour)));
   const hours = HOUR_BRANCHES.map((label, branchIndex) => {
     const dayStemIndex = (natalDayStemIndex + (branchIndex === 0 && ziHourChangesDay ? 1 : 0)) % 10;
     const stemIndex = (dayStemIndex % 5 * 2 + branchIndex) % 10;
@@ -1942,8 +1967,10 @@ function calculateFortunes(chart, zone, isMale, reference, ziHourChangesDay, opt
       if (i % 10 === stemIndex && i % 12 === branchIndex) { cycle = i; break; }
     }
     const pillar = pillarForCycleIndex(cycle, chart.dayMaster);
-    const activeHour = dateEquals(selectedDate, datePart(reference)) &&
-      Math.trunc((reference.hour + 1) / 2) % 12 === branchIndex;
+    const activeHour = selectedHourIndex >= 0
+      ? branchIndex === selectedHourIndex
+      : dateEquals(selectedDate, datePart(reference)) &&
+        Math.trunc((reference.hour + 1) / 2) % 12 === branchIndex;
     return { label, pillar, selected: activeHour, date: null };
   });
 
@@ -2056,6 +2083,21 @@ function renderFortuneSummary(f) {
   html += '<div class="pill-row"><span class="pill-title">流月</span>';
   f.months.forEach((m, i) => {
     html += `<span class="pill${m.selected ? ' sel' : ''}" data-month="${i}">${m.label} ${pillarGlyphs(m.pillar)}</span>`;
+  });
+  html += '</div>';
+
+  // 流日（階段③尾巴互動）：所選月每天膠囊，data-day＝YYYY-MM-DD 供 app.js 釘選
+  html += '<div class="pill-row"><span class="pill-title">流日</span>';
+  for (const d of f.days) {
+    const iso = `${d.date.year}-${pad2(d.date.month)}-${pad2(d.date.day)}`;
+    html += `<span class="pill${d.selected ? ' sel' : ''}" data-day="${iso}">${d.label} ${pillarGlyphs(d.pillar)}</span>`;
+  }
+  html += '</div>';
+
+  // 流時（階段③尾巴互動）：12 時辰膠囊，data-hour＝時辰索引（子0→亥11）
+  html += '<div class="pill-row"><span class="pill-title">流時</span>';
+  f.hours.forEach((h, i) => {
+    html += `<span class="pill${h.selected ? ' sel' : ''}" data-hour="${i}">${h.label} ${pillarGlyphs(h.pillar)}</span>`;
   });
   html += '</div>';
 
@@ -2374,7 +2416,60 @@ function renderTarotDraw(question, spreadKey, drawn) {
 }
 
 
-// ===== js/ui/app.js（階段②③ UI：本命盤＋西洋流年＋八字） =====
+// ===== js/ui/youtube.js（YouTube 網址解析與嵌入框） =====
+// js/ui/youtube.js — 階段④尾巴：YouTube 影片區（HANDOFF-WEB.md §5.7）。
+// Android 版用 WebView；HTML 版改 <iframe>，不需要 WebView。
+// youtubeUrlOf 移植自 MainActivity.kt L1406–1418：
+//   解析 v＝／t＝參數 → https://m.youtube.com/watch?v=$id$extra；
+//   否則把 www.／music. 前綴換成 m.；空字串 → https://m.youtube.com。
+// 注意：部分影片禁止嵌入（X-Frame-Options），iframe 會空白；
+//       UI 需備援「新視窗開啟」連結。
+
+// 一般網址 → 行動版觀看網址（移植 youtubeUrlOf）
+function youtubeUrlOf(raw) {
+  const s = String(raw == null ? '' : raw).trim();
+  if (!s) return 'https://m.youtube.com';
+  let u = null;
+  try { u = new URL(s); } catch { u = null; }
+  if (u) {
+    const id = u.searchParams.get('v');
+    if (id) {
+      const t = u.searchParams.get('t');
+      return 'https://m.youtube.com/watch?v=' + encodeURIComponent(id) +
+        (t ? '&t=' + encodeURIComponent(t) : '');
+    }
+    const host = u.hostname.toLowerCase();
+    if (host.startsWith('www.') || host.startsWith('music.')) {
+      return 'https://m.' + host.slice(4) + u.pathname + u.search;
+    }
+    return s;
+  }
+  // 非完整網址（例：「watch?v=xxx&t=10」）：嘗試抓 v＝／t＝參數
+  const vm = s.match(/[?&]v=([A-Za-z0-9_-]{6,})/);
+  if (vm) {
+    const tm = s.match(/[?&]t=([A-Za-z0-9_]+)/);
+    return 'https://m.youtube.com/watch?v=' + vm[1] + (tm ? '&t=' + tm[1] : '');
+  }
+  return s;
+}
+
+// 觀看網址／行動版網址 → 嵌入用網址（iframe 用；無影片 id 時原樣回傳）
+function youtubeEmbedUrl(url) {
+  const s = String(url || '');
+  const m = s.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  if (m) return 'https://www.youtube.com/embed/' + m[1];
+  return s || 'https://m.youtube.com';
+}
+
+// 渲染影片框（純函數；回傳 iframe HTML 字串）
+function renderYoutubeFrame(embedUrl) {
+  return '<iframe src="' + embedUrl + '" title="YouTube 影片" allow="fullscreen; encrypted-media; picture-in-picture" ' +
+    'allowfullscreen referrerpolicy="strict-origin-when-cross-origin" ' +
+    'style="width:100%;height:240px;border:0;background:#000;border-radius:8px;"></iframe>';
+}
+
+
+// ===== js/ui/app.js（階段②③④ UI：本命盤＋西洋流年＋八字＋塔羅＋影片） =====
 // js/ui/app.js — 階段② UI：本命盤＋西洋流年（分頁、表格式星盤、收合區塊、解讀字級調整）。
 // 與引擎組處於同一模組作用域（build-single.mjs 打包），可直接使用
 // HouseSystem、natalChart、transitChart、formatDegree、signOf、SIGN_NAMES、
@@ -2525,6 +2620,8 @@ function recalcBazi() {
     const f = calculateFortunes(chart, tz, isMale, epochMsToCivil(Date.now(), tz), zi, {
       solarYear: state.baziSel.year ?? undefined,
       monthIndex: state.baziSel.monthIndex ?? undefined,
+      date: state.baziSel.date ?? undefined,
+      hour: state.baziSel.hour ?? undefined,
     });
     $('#bazi-fortune').innerHTML = renderFortuneSummary(f);
   } catch (err) {
@@ -2533,8 +2630,9 @@ function recalcBazi() {
   }
 }
 
-// 八字選擇器狀態（階段③）：null＝跟隨當前年／月；點擊流年／流月膠囊釘選。
-state.baziSel = { year: null, monthIndex: null };
+// 八字選擇器狀態（階段③）：null＝跟隨當前年／月／時；點擊流年／流月／流日／流時膠囊釘選。
+// date＝{year,month,day}（釘選流日）；hour＝時辰索引 0..11（釘選流時）。
+state.baziSel = { year: null, monthIndex: null, date: null, hour: null };
 
 // 塔羅（階段④）：抽牌流程 — 讀問題與牌陣 → 洗牌抽牌 → 渲染到 #tarot-result。
 function drawTarot() {
@@ -2620,6 +2718,19 @@ function showCopyFallback(text) {
   ta.select();
 }
 
+// 名人查詢（celebrity.js）暫緩上線：Wikidata 端點不穩（2026-12-11 實測），
+// 模組與測試保留在 repo（js/ui/celebrity.js＋test-lookup.mjs），未組進單檔；
+// 端點穩定後再把 #tab-celebrity 分頁、lookupCelebrity 與事件接回即可。
+
+// YouTube（階段④尾巴）：讀網址 → youtubeUrlOf → iframe 嵌入＋「新視窗開啟」備援。
+function loadYoutube() {
+  const url = youtubeUrlOf($('#yt-url').value);
+  const embed = youtubeEmbedUrl(url);
+  $('#yt-frame-host').innerHTML = renderYoutubeFrame(embed) +
+    '<p class="sub" style="margin-top:6px;">若影片空白＝創作者禁止嵌入，請用「新視窗開啟」。</p>';
+  $('#yt-open').href = url;
+}
+
 function recalcAll() {
   try {
     recalcBirth();
@@ -2636,6 +2747,7 @@ function switchTab(name) {
   $('#tab-transit').classList.toggle('hidden', name !== 'transit');
   $('#tab-bazi').classList.toggle('hidden', name !== 'bazi');
   $('#tab-tarot').classList.toggle('hidden', name !== 'tarot');
+  $('#tab-video').classList.toggle('hidden', name !== 'video');
 }
 
 function applyFont() {
@@ -2720,15 +2832,25 @@ const App = {
       state.interpFont = Math.max(12, state.interpFont - 2);
       applyFont();
     });
-    // 八字選擇器（階段③）：點擊流年／流月膠囊 → 釘選重算（calculateFortunes options）
+    // 八字選擇器（階段③）：點擊流年／流月／流日／流時膠囊 → 釘選重算（calculateFortunes options）
     $('#bazi-fortune').addEventListener('click', (ev) => {
-      const pill = ev.target.closest('.pill[data-year], .pill[data-month]');
+      const pill = ev.target.closest('.pill[data-year], .pill[data-month], .pill[data-day], .pill[data-hour]');
       if (!pill) return;
       if (pill.dataset.year) {
         state.baziSel.year = Number(pill.dataset.year);
-        state.baziSel.monthIndex = null; // 換年時流月回到跟隨當前
-      } else {
+        // 換年時流月／流日／流時回到跟隨當前（釘選值可能不屬於新年份）
+        state.baziSel.monthIndex = null;
+        state.baziSel.date = null;
+        state.baziSel.hour = null;
+      } else if (pill.dataset.month) {
         state.baziSel.monthIndex = Number(pill.dataset.month);
+        // 換月時流日釘選失效（該日屬於其他月份）；流時釘選保留
+        state.baziSel.date = null;
+      } else if (pill.dataset.day) {
+        const [y, m, d] = pill.dataset.day.split('-').map(Number);
+        state.baziSel.date = { year: y, month: m, day: d };
+      } else {
+        state.baziSel.hour = Number(pill.dataset.hour);
       }
       recalcBazi();
     });
@@ -2743,6 +2865,9 @@ const App = {
     });
     // 工具列常駐複製鈕（抽牌前 disabled，抽過一次後啟用）
     $('#btn-tarot-copy').addEventListener('click', () => copyTarotLast($('#btn-tarot-copy')));
+    // YouTube（階段④尾巴）：載入鈕＋輸入框 Enter 同效果
+    $('#btn-yt-load').addEventListener('click', loadYoutube);
+    $('#yt-url').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') loadYoutube(); });
     // 地區快選（§7-3）：一次帶入經緯度與時區後重算
     $('#b-loc').innerHTML = '<option value="">自訂</option>' + LOCATIONS.map((l) =>
       '<option value="' + l.name + '"' + (l.name === '台北' ? ' selected' : '') + '>' + l.name + '</option>').join('');

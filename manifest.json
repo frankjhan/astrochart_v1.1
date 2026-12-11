@@ -1,7 +1,7 @@
 {
   "name": "AstroChart 星盤",
   "short_name": "AstroChart",
-  "description": "西洋本命盤＋流年行運＋八字＋塔羅：離線星曆計算，無需網路。",
+  "description": "西洋本命盤＋流年行運＋八字＋塔羅＋名人查詢＋影片：離線星曆計算，無需網路。",
   "lang": "zh-Hant",
   "start_url": "./index.html",
   "scope": "./",
