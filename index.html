@@ -159,6 +159,7 @@ tr:last-child td { border-bottom: none; }
 .bazi-table td .gz { font-size: 18px; font-weight: 600; }
 .bazi-table .tg { color: var(--muted); font-size: 11px; margin-left: 2px; white-space: nowrap; }
 .bazi-table .tiny { font-size: 12px; }
+.bazi-table .hid { display: block; line-height: 1.5; } /* v1.4.4：藏干往下長，每柱藏干獨佔一行 */
 .daymaster { margin: 8px 0 4px; font-size: 14px; }
 .element-counts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .ec { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
@@ -167,6 +168,7 @@ tr:last-child td { border-bottom: none; }
 .pill-title { font-size: 12px; color: var(--muted); min-width: 32px; }
 .pill { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 13px; background: #fff; white-space: nowrap; cursor: pointer; }
 .pill.sel { border-color: var(--accent); color: var(--accent); font-weight: 600; background: #eef1fb; }
+.pill .tg { color: var(--muted); font-size: 11px; margin-left: 2px; } /* v1.4.4：膠囊內十神 */
 .sel-line { font-size: 13px; margin: 4px 0; }
 /* ---- 階段④ 塔羅 ---- */
 .tarot-head { font-weight: 600; margin: 8px 0; }
@@ -262,8 +264,8 @@ tr:last-child td { border-bottom: none; }
 </head>
 <body>
 <header>
-  <h1>AstroChart 星盤<span class="ver">v1.4.3</span></h1>
-  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.4.3（2026-12-12）</div>
+  <h1>AstroChart 星盤<span class="ver">v1.4.4</span></h1>
+  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.4.4（2026-12-12）</div>
 </header>
 <section class="form">
   <div class="row">
@@ -2114,8 +2116,14 @@ function branchHtml(branch) {
   return `<span class="gz">${branch.glyph}</span>`;
 }
 
-function pillarGlyphs(pillar) {
-  return pillar ? `${pillar.stem.glyph}${pillar.branch.glyph}` : '';
+// 膠囊內容：天干（依五行著色）＋天干十神＋地支＋地支十神（首藏干）
+// （v1.4.4：天干地支都要顯示十神，比照 Android addFortuneRow 的「干→干十神→支→支十神」）
+function pillFortune(pillar) {
+  if (!pillar) return '';
+  const firstHidden = pillar.hidden && pillar.hidden.length > 0 ? pillar.hidden[0] : null;
+  const branchGod = firstHidden ? firstHidden.tenGod : '';
+  return stemHtml(pillar.stem) + `<span class="tg">${pillar.stemTenGod}</span> `
+    + branchHtml(pillar.branch) + `<span class="tg">${branchGod}</span>`;
 }
 
 // 本命八字：四柱表（天干／十神／地支／藏干）＋日主＋五行計數
@@ -2139,7 +2147,9 @@ function renderBaziChart(chart) {
 
   html += '<tr><th>藏干</th>';
   for (const p of chart.pillars) {
-    const cells = p.hidden.map(h => stemHtml(h.stem) + `<span class="tg">${h.tenGod}</span>`).join(' ');
+    // v1.4.4：藏干往下長（每柱各藏干獨佔一行），不橫向排列
+    const cells = p.hidden.map(h =>
+      `<div class="hid">${stemHtml(h.stem)}<span class="tg">${h.tenGod}</span></div>`).join('');
     html += `<td class="tiny">${cells}</td>`;
   }
   html += '</tr></tbody></table>';
@@ -2167,20 +2177,20 @@ function renderFortuneSummary(f) {
 
   html += '<div class="pill-row"><span class="pill-title">大運</span>';
   for (const m of f.major) {
-    html += `<span class="pill${m.selected ? ' sel' : ''}">${m.label} ${pillarGlyphs(m.pillar)}</span>`;
+    html += `<span class="pill${m.selected ? ' sel' : ''}">${m.label} ${pillFortune(m.pillar)}</span>`;
   }
   html += '</div>';
 
-  // 流年（階段③互動）：41 年全數渲染為膠囊，data-year 供 app.js 事件委派
+  // 流年（階段③互動）：41 年全數渲染為膠囊，data-year 供 app.js 事件委派；v1.4.4 補上干支＋十神
   html += '<div class="pill-row"><span class="pill-title">流年</span>';
   for (const y of f.years) {
-    html += `<span class="pill${y.selected ? ' sel' : ''}" data-year="${y.label.replace('年', '')}">${y.label}</span>`;
+    html += `<span class="pill${y.selected ? ' sel' : ''}" data-year="${y.label.replace('年', '')}">${y.label} ${pillFortune(y.pillar)}</span>`;
   }
   html += '</div>';
 
   html += '<div class="pill-row"><span class="pill-title">流月</span>';
   f.months.forEach((m, i) => {
-    html += `<span class="pill${m.selected ? ' sel' : ''}" data-month="${i}">${m.label} ${pillarGlyphs(m.pillar)}</span>`;
+    html += `<span class="pill${m.selected ? ' sel' : ''}" data-month="${i}">${m.label} ${pillFortune(m.pillar)}</span>`;
   });
   html += '</div>';
 
@@ -2188,24 +2198,24 @@ function renderFortuneSummary(f) {
   html += '<div class="pill-row"><span class="pill-title">流日</span>';
   for (const d of f.days) {
     const iso = `${d.date.year}-${pad2(d.date.month)}-${pad2(d.date.day)}`;
-    html += `<span class="pill${d.selected ? ' sel' : ''}" data-day="${iso}">${d.label} ${pillarGlyphs(d.pillar)}</span>`;
+    html += `<span class="pill${d.selected ? ' sel' : ''}" data-day="${iso}">${d.label} ${pillFortune(d.pillar)}</span>`;
   }
   html += '</div>';
 
   // 流時（階段③尾巴互動）：12 時辰膠囊，data-hour＝時辰索引（子0→亥11）
   html += '<div class="pill-row"><span class="pill-title">流時</span>';
   f.hours.forEach((h, i) => {
-    html += `<span class="pill${h.selected ? ' sel' : ''}" data-hour="${i}">${h.label} ${pillarGlyphs(h.pillar)}</span>`;
+    html += `<span class="pill${h.selected ? ' sel' : ''}" data-hour="${i}">${h.label} ${pillFortune(h.pillar)}</span>`;
   });
   html += '</div>';
 
   const selDay = f.days.find(d => d.selected);
   if (selDay) {
-    html += `<p class="sel-line">所選日：${selDay.label ?? ''} ${pillarGlyphs(selDay.pillar)}</p>`;
+    html += `<p class="sel-line">所選日：${selDay.label ?? ''} ${pillFortune(selDay.pillar)}</p>`;
   }
   const selHour = f.hours.find(h => h.selected);
   if (selHour) {
-    html += `<p class="sel-line">所選時：${selHour.label ?? ''} ${pillarGlyphs(selHour.pillar)}</p>`;
+    html += `<p class="sel-line">所選時：${selHour.label ?? ''} ${pillFortune(selHour.pillar)}</p>`;
   }
   return html;
 }
