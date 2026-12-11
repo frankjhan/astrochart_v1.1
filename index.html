@@ -195,7 +195,61 @@ tr:last-child td { border-bottom: none; }
 .tarot-dirs { margin-top: 8px; }
 .tarot-dirs-title { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
 .tarot-dirs ul { margin: 0; padding-left: 20px; }
+/* ---- v1.3.0 推運＋收合式相位解讀（aspectBlock／PROG_SUBJECTS 對應樣式） ---- */
+.aspect-toggle {
+  flex: none;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef1fb;
+  color: var(--accent);
+  margin-left: 8px;
+}
+.aspect-toggle:active { opacity: 0.7; }
+/* 解讀行預設收合：toggleAspectBlock 切換 .aspect-block 的 .open class，未 open 時整段隱藏 */
+.aspect-block .aspect-interp { display: none; padding: 4px 0 10px; line-height: 1.8; }
+.aspect-block.open .aspect-interp { display: block; }
+.aspect-block:last-child .aspect { border-bottom: none; }
+.method-btn {
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #e9e9ee;
+  color: var(--fg);
+}
+.method-btn.active {
+  background: #eef1fb;
+  color: var(--accent);
+  font-weight: 600;
+  outline: 1px solid #c9d4f0;
+}
+#prog-methods .field-label { align-self: center; }
+#p-shift { align-items: center; }
+#p-shift .field-label { min-width: 56px; }
 .tarot-dirs li { margin: 4px 0; }
+/* ---- v1.4.0 相位矩陣＋12 個月軌跡／入相事件（matrix／tl-* 對應 app.js 輸出） ---- */
+.matrix-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.matrix-table { width: auto; border-collapse: collapse; font-size: 12px; }
+.matrix-table th { padding: 2px 3px; font-size: 11px; text-align: center; border-bottom: none; }
+.matrix-table td,
+.matrix-table tr:last-child td { padding: 0; width: 26px; height: 22px; text-align: center; border: 1px solid var(--line); }
+.matrix-rowhead { text-align: right; padding-right: 5px; white-space: nowrap; }
+.matrix-sym { font-size: 15px; font-weight: 600; line-height: 1; }
+/* 上三角留白（比照 Android AspectMatrixView 只畫 i≥j 的下三角格線） */
+.matrix-table td.matrix-off,
+.matrix-table tr:last-child td.matrix-off { border: none; background: transparent; }
+.tl-table { width: auto; border-collapse: collapse; font-size: 11px; }
+.tl-table th { padding: 2px 4px; font-size: 11px; text-align: center; border-bottom: none; }
+.tl-table td,
+.tl-table tr:last-child td { padding: 3px 4px; text-align: center; border: 1px solid var(--line); min-width: 30px; white-space: nowrap; }
+.tl-rowhead { text-align: right; padding-right: 6px; white-space: nowrap; }
+.tl-toolbar { margin-bottom: 4px; align-items: center; }
+.tl-toolbar .chk { display: flex; align-items: center; gap: 6px; padding: 7px 2px; font-size: 14px; cursor: pointer; }
+.tl-toolbar .chk input { width: 16px; height: 16px; }
+.tl-month { font-weight: 600; font-size: 14px; margin: 12px 0 2px; padding-left: 8px; border-left: 3px solid var(--accent); }
+.tl-month:first-child { margin-top: 2px; }
+.tl-ev { flex: 1; min-width: 0; }
+.tl-note { margin: 8px 0 0; }
 
 </style>
 <link rel="manifest" href="manifest.json">
@@ -208,14 +262,23 @@ tr:last-child td { border-bottom: none; }
 </head>
 <body>
 <header>
-  <h1>AstroChart 星盤<span class="ver">v1.2.1</span></h1>
-  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋八字＋塔羅＋影片 ・ 階段④尾巴（2026-12-11）</div>
+  <h1>AstroChart 星盤<span class="ver">v1.4.3</span></h1>
+  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.4.3（2026-12-12）</div>
 </header>
 <section class="form">
   <div class="row">
     <div class="field"><label for="b-date">出生日期</label><input type="date" id="b-date" value="2026-12-11"></div>
     <div class="field"><label for="b-time">出生時間</label><input type="time" id="b-time" value="12:00"></div>
     <div class="field"><label for="b-tz">時區</label><select id="b-tz"></select></div>
+  </div>
+  <div class="row" id="b-shift">
+    <span class="field-label">時刻移動</span>
+    <button class="ghost" data-shift="-60" type="button">－1時</button>
+    <button class="ghost" data-shift="-10" type="button">－10分</button>
+    <button class="ghost" data-shift="-1" type="button">－1分</button>
+    <button class="ghost" data-shift="1" type="button">＋1分</button>
+    <button class="ghost" data-shift="10" type="button">＋10分</button>
+    <button class="ghost" data-shift="60" type="button">＋1時</button>
   </div>
   <div class="row">
     <div class="field"><label for="b-loc">地區快選</label><select id="b-loc"></select></div>
@@ -238,6 +301,7 @@ tr:last-child td { border-bottom: none; }
 <nav class="tabs">
   <button class="tab active" data-tab="natal">星盤</button>
   <button class="tab" data-tab="transit">西洋流年</button>
+  <button class="tab" data-tab="prog">推運</button>
   <button class="tab" data-tab="bazi">八字</button>
   <button class="tab" data-tab="tarot">塔羅</button>
   <button class="tab" data-tab="video">影片</button>
@@ -248,7 +312,8 @@ tr:last-child td { border-bottom: none; }
     <details class="card"><summary>本命行星（熱帶黃道 ・ 10 顆）</summary><div class="panel" id="natal-points"></div></details>
     <details class="card"><summary>宮頭（12 宮）</summary><div class="panel" id="natal-cusps"></div></details>
     <details class="card"><summary>本命相位</summary><div class="panel" id="natal-aspects"></div></details>
-    <details class="card"><summary>解讀</summary><div class="interp-body">解讀文字庫將於後續階段移植；此區用於示範「預設收合＋A－／A＋ 字級調整（標題固定）」。</div></details>
+    <details class="card" open><summary>相位矩陣（10 星 × 10 星）</summary><div class="panel" id="natal-matrix"></div></details>
+    <details class="card"><summary>解讀說明</summary><div class="interp-body">相位解讀文字庫套用在行運與推運相位（本命相位維持簡式列表）；請到「西洋流年」或「推運」分頁，點各相位列的「展開」閱讀完整解讀。</div></details>
   </section>
   <section id="tab-transit" class="hidden">
     <div class="row transit-row">
@@ -259,7 +324,40 @@ tr:last-child td { border-bottom: none; }
     <div class="sub" id="transit-info"></div>
     <details class="card"><summary>行運行星（12 顆，含凱龍、北交）</summary><div class="panel" id="transit-points"></div></details>
     <details class="card"><summary>行運相位（行運星 vs 本命星）</summary><div class="panel" id="transit-aspects"></div></details>
-    <details class="card"><summary>解讀</summary><div class="interp-body">解讀文字庫將於後續階段移植；此區用於示範「預設收合＋A－／A＋ 字級調整（標題固定）」。</div></details>
+    <details class="card" open><summary>12 個月軌跡（不含月亮）</summary><div class="panel" id="tl-tracks"></div></details>
+    <details class="card" open><summary>入相事件（12 個月）</summary><div class="panel">
+      <div class="row tl-toolbar">
+        <label class="chk"><input type="checkbox" id="tl-show-all"> 顯示日、水、金的短期相位（事件較多）</label>
+        <span class="sub" id="tl-count"></span>
+      </div>
+      <div id="tl-events"><p class="sub">計算此分頁後，這裡會列出未來 12 個月的精確入相事件。</p></div>
+      <p class="sub tl-note">入相＝行運相位 Orb 歸零；行星逆行時，同一組相位可能出現多次。</p>
+    </div></details>
+    <details class="card"><summary>解讀說明</summary><div class="interp-body">每條相位可點「展開」閱讀完整解讀（行運星主題×本命星領域×宮位×建議×Orb 強度）；工具列 A－／A＋ 調整解讀字級。</div></details>
+  </section>
+  <section id="tab-prog" class="hidden">
+    <div class="row" id="prog-methods">
+      <span class="field-label">推運方法</span>
+      <button class="method-btn active" data-method="today" type="button">行運</button>
+      <button class="method-btn" data-method="secondary" type="button">二次推運</button>
+      <button class="method-btn" data-method="solarArc" type="button">太陽弧</button>
+    </div>
+    <div class="row">
+      <div class="field"><label for="p-datetime">推運時刻（出生時區）</label><input type="datetime-local" id="p-datetime"></div>
+      <div class="field"><label>　</label><button class="ghost" id="p-now" type="button">現在</button></div>
+    </div>
+    <div class="row" id="p-shift">
+      <span class="field-label">時刻移動</span>
+      <button class="ghost" data-shift="-1440" type="button">－1日</button>
+      <button class="ghost" data-shift="-60" type="button">－1時</button>
+      <button class="ghost" data-shift="-10" type="button">－10分</button>
+      <button class="ghost" data-shift="10" type="button">＋10分</button>
+      <button class="ghost" data-shift="60" type="button">＋1時</button>
+      <button class="ghost" data-shift="1440" type="button">＋1日</button>
+    </div>
+    <div class="sub" id="prog-info" style="margin-bottom:8px"></div>
+    <details class="card"><summary>推運行星（12 顆，含凱龍、北交）</summary><div class="panel" id="prog-points"></div></details>
+    <details class="card"><summary>推運相位（推運星 vs 本命星）</summary><div class="panel" id="prog-aspects"></div></details>
   </section>
   <section id="tab-bazi" class="hidden">
     <div class="row">
@@ -2478,6 +2576,205 @@ function renderYoutubeFrame(embedUrl) {
 }
 
 
+// ===== js/engine/interpretation.js（規則式相位解讀文字庫） =====
+// js/engine/interpretation.js — 規則式相位解讀文字庫（v1.3.0）。
+// 移植自 Android 版 TransitInterpretation.kt（218 行，逐句對照）：
+// 以行運快照相位（{transit, natal, type, orb}）、推運相位（{progressed, natal, type, orb}）
+// 與入相事件（{instantMs, transit, natal, type, retrograde}）為輸入，
+// 用「行運星 × 相位 × 本命星／宮位」的規則文字庫組出可讀的解讀。
+// 純文字邏輯：不做星曆計算、不帶顏色（顏色留在 UI 層 ASPECT_COLORS）。
+// 極性規則：0°→合流、90°／180°→挑戰、其他（60°／120°）→支援。
+
+
+const Polarity = { CONJOIN: 'conjoin', SUPPORTIVE: 'supportive', CHALLENGING: 'challenging' };
+
+function polarityOf(angle) {
+  if (angle === 0.0) return Polarity.CONJOIN;
+  if (angle === 90.0 || angle === 180.0) return Polarity.CHALLENGING;
+  return Polarity.SUPPORTIVE;
+}
+
+// ---- 相位基礎文字（完整句首；對應 aspectCore，key＝相位角度）----
+const ASPECT_CORE = {
+  0: '合流與聚焦：兩股能量合一，這個主題被推到生活前面，往往標記一個新階段的開始。',
+  180: '對峙與覺察：兩方形成張力，常在關係與一對一互動中顯現；看見對方的需求，也看見自己缺的那一半。',
+  120: '流暢與支持：自然的通道打開，事情相對省力；這是善用天賦與資源的窗口期。',
+  90: '張力與動能：舊模式被卡住、被迫調整；壓力真實，但也是推進成長的燃料——行動，別停滯。',
+  60: '機會與合作：機會就在手邊，但要主動伸出手；積極的溝通與合作帶來收穫。',
+};
+
+// ---- 相位基礎文字（短語，供事件單行解讀；對應 aspectShort）----
+const ASPECT_SHORT = {
+  0: '合流與聚焦',
+  180: '對峙與覺察',
+  120: '流暢與支持',
+  90: '張力與動能',
+  60: '機會與合作',
+};
+
+// ---- 行運星主題（當前能量；對應 transitTheme）----
+const TRANSIT_THEME = {
+  [Body.Sun]: '活力與自我表達的焦點',
+  [Body.Moon]: '情緒的起伏與安全需求',
+  [Body.Mercury]: '溝通、學習與決策',
+  [Body.Venus]: '關係、美學與價值觀',
+  [Body.Mars]: '行動力、競爭與衝突',
+  [Body.Jupiter]: '擴張、機會與成長',
+  [Body.Saturn]: '考驗、責任與限制',
+  [Body.Uranus]: '突發的變化與突破',
+  [Body.Neptune]: '夢想、靈感與迷茫',
+  [Body.Pluto]: '深層的轉化與力量',
+  [Body.Chiron]: '傷痕與療癒',
+  [Body.MeanNode]: '命運的方向與功課',
+};
+
+// ---- 本命星領域（在本命盤中代表什麼；對應 natalArea）----
+const NATAL_AREA = {
+  [Body.Sun]: '核心身份與人生方向',
+  [Body.Moon]: '情緒習慣與內在安全感',
+  [Body.Mercury]: '思考與表達方式',
+  [Body.Venus]: '戀愛風格與價值觀',
+  [Body.Mars]: '行動模式與衝勁',
+  [Body.Jupiter]: '成長方式與樂觀度',
+  [Body.Saturn]: '責任與限制的功課',
+  [Body.Uranus]: '個性與突破的方式',
+  [Body.Neptune]: '夢想與直覺',
+  [Body.Pluto]: '深層慾望與力量',
+  [Body.Chiron]: '驅動成長的創傷',
+  [Body.MeanNode]: '今生要完成的功課方向',
+};
+
+// ---- 本命宮領域（對應 houseArea）----
+const HOUSE_AREA = {
+  1: '身份與身體',
+  2: '金錢與所有物',
+  3: '溝通與學習',
+  4: '家庭與根源',
+  5: '戀愛與創意',
+  6: '工作與健康',
+  7: '伴侶與合作',
+  8: '共享資源與轉變',
+  9: '旅行與高等教育',
+  10: '事業與名望',
+  11: '朋友與理想',
+  12: '潛意識與退隱',
+};
+
+// ---- 建議文字：極性 × 行運星（對應 advice）----
+const ADVICE = {
+  [Polarity.SUPPORTIVE]: {
+    [Body.Sun]: '事情相對省力、方向清楚：把握這段時間，主動出擊。',
+    [Body.Moon]: '內外和諧：照顧好自己的情緒，關係也變得自然舒服。',
+    [Body.Mercury]: '思緒清晰、溝通順暢：適合談判、學習與短途出行。',
+    [Body.Venus]: '關係氣氛輕鬆：適合表達感情、享受生活與美感。',
+    [Body.Mars]: '行動力用在刀口上：運動與執行都有效率，可以主動爭取。',
+    [Body.Jupiter]: '機會在擴張：值得嘗試，但別把承諾開太大。',
+    [Body.Saturn]: '紀律有結果：按部就班地打地基，實在的成果會浮現。',
+    [Body.Uranus]: '彈性成為優勢：歡迎變化，新點子能帶來突破。',
+    [Body.Neptune]: '直覺與創意流動：讓靈感發生，但重要決定仍要落地查證。',
+    [Body.Pluto]: '轉化正在發生：放下該放的，力量會回到你手上。',
+    [Body.Chiron]: '傷痕在軟化：自我理解加深，也有力量伸手拉人一把。',
+    [Body.MeanNode]: '順流而行：新經驗指方向，一步一腳印就好。',
+  },
+  [Polarity.CHALLENGING]: {
+    [Body.Sun]: '壓力與機會並存：別硬碰硬，調整節奏、用結果說話。',
+    [Body.Moon]: '情緒容易被牽動：先深呼吸再回應，別在衝動下做決定。',
+    [Body.Mercury]: '溝通容易有誤解：確認事實再開口、再下決定。',
+    [Body.Venus]: '關係與金錢有考驗：坦開來談，別憋屈、別衝動消費。',
+    [Body.Mars]: '容易與人衝突：把火氣轉去運動或具體工作，別嗆聲。',
+    [Body.Jupiter]: '過度樂觀要當心：承諾與簽字前檢查細節，避免浮報。',
+    [Body.Saturn]: '阻力在考驗耐心：把大目標切成小步，穩穩向前走。',
+    [Body.Uranus]: '變化來得又快又急：站穩腳步但保留彈性，別把路堵死。',
+    [Body.Neptune]: '別讓混亂與逃避牽著走：查證資訊、踏實面對。',
+    [Body.Pluto]: '權力在拉扯：明智地讓出控制權，把壓力轉成深層轉化。',
+    [Body.Chiron]: '舊傷被掀開：也是真正面對與療癒的機會。',
+    [Body.MeanNode]: '舊習慣在拉你回頭：慢慢來，一步步走向新方向。',
+  },
+  [Polarity.CONJOIN]: {
+    [Body.Sun]: '自我焦點被放大：這是站上舞台、被看見的時期，主動表達你的方向。',
+    [Body.Moon]: '情緒與內在需求被放大：照顧自己，也照顧身邊人的感受。',
+    [Body.Mercury]: '思緒敏銳、表達順暢：適合學習、談判與簽約。',
+    [Body.Venus]: '魅力與關係被點亮：適合維繫感情、享受生活與美感。',
+    [Body.Mars]: '行動力集中：把這股力氣用在具體目標上，進展會很快。',
+    [Body.Jupiter]: '成長與機會一起來：大膽但穩健地擴張。',
+    [Body.Saturn]: '責任與限制走到前線：把地基打穩，壓力會變成結構。',
+    [Body.Uranus]: '變化來敲門：允許自己打破舊模式，為新的可能騰出空間。',
+    [Body.Neptune]: '夢想與靈感湧現：盡情創作與想像，但重要決定仍要落地。',
+    [Body.Pluto]: '深層轉化開始：放下該放的，拿回你的力量。',
+    [Body.Chiron]: '傷痕與療癒被帶到表面：面對就是療癒的開始，也能伸手拉人一把。',
+    [Body.MeanNode]: '命運方向更清楚：沿著成長的路移動，新經驗會指路。',
+  },
+};
+
+// 未收錄星體的後援文字（對應 Kotlin else 分支）
+const FALLBACK_THEME = '這顆行星的運作';
+const FALLBACK_AREA = '這顆行星代表的領域';
+const FALLBACK_HOUSE = '相應的生活領域';
+
+// ---- Orb 強度分級（對應 orbNote；閾值 1°／3°／5°）----
+function orbNote(orb) {
+  if (orb < 1.0) return '相位幾乎精準，影響正處高峰。';
+  if (orb < 3.0) return '相位緊密，影響清楚而強。';
+  if (orb < 5.0) return '相位適中，影響逐步展開。';
+  return '相位稍寬，影響還在醞釀。';
+}
+
+const RETRO_NOTE = '行星逆行：主題容易重複或向內，適合回顧與鞏固，不適合啟動新計劃。';
+
+// ---- 公開 API ----
+
+/** 行運快照相位的完整解讀（link＝{transit, natal, type, orb}；含 Orb 強度分級與逆行註記）。 */
+function interpretTransit(link) {
+  return interpretCore('行運', link.transit.spec, link.transit.retrograde, link.orb, link.natal, link.type);
+}
+
+/** 推運相位的完整解讀；subject 為計算方式稱謂（行運／二次推運／太陽弧）。 */
+function interpretProgressed(link, subject = '推運') {
+  return interpretCore(
+    subject, link.progressed.spec, link.progressed.retrograde, link.orb, link.natal, link.type
+  );
+}
+
+/** 入相事件的單行短解讀（精確入相時刻、無 Orb；event＝{transit, natal, type, retrograde}）。 */
+function shortFor(event) {
+  const polarity = polarityOf(event.type.angle);
+  const verb = polarity === Polarity.SUPPORTIVE ? '正受到支持'
+    : polarity === Polarity.CHALLENGING ? '正受到考驗'
+    : '正被融合進來';
+  let text = (ASPECT_SHORT[Math.round(event.type.angle)] || event.type.nameZh)
+    + '：本命' + event.natal.spec.fullName
+    + '代表的' + (NATAL_AREA[event.natal.spec.body] || FALLBACK_AREA)
+    + verb + '。'
+    + (ADVICE[polarity][event.transit.body] || FALLBACK_ADVICE[polarity]);
+  if (event.retrograde) text += '逆行期間表現可能重複，適合回顧而非啟動。';
+  return text;
+}
+
+function interpretCore(subject, transitSpec, retrograde, orb, natalPoint, type) {
+  const angle = Math.round(type.angle);
+  const polarity = polarityOf(type.angle);
+  let text = (ASPECT_CORE[angle] || '')
+    + ' 當前' + subject + transitSpec.fullName
+    + '帶來' + (TRANSIT_THEME[transitSpec.body] || FALLBACK_THEME)
+    + '，啟動本命' + natalPoint.spec.fullName
+    + '代表的' + (NATAL_AREA[natalPoint.spec.body] || FALLBACK_AREA)
+    + '，同時引動本命第' + natalPoint.house
+    + '宮的' + (HOUSE_AREA[natalPoint.house] || FALLBACK_HOUSE)
+    + '。'
+    + (ADVICE[polarity][transitSpec.body] || FALLBACK_ADVICE[polarity])
+    + ' ' + orbNote(orb);
+  if (retrograde) text += RETRO_NOTE;
+  return text;
+}
+
+// 後援建議文字（極性層；對應 Kotlin advice 的 else 分支）
+const FALLBACK_ADVICE = {
+  [Polarity.SUPPORTIVE]: '把握這段順暢的時期，主動出擊。',
+  [Polarity.CHALLENGING]: '調整腳步、穩穩向前走。',
+  [Polarity.CONJOIN]: '有意識地接納這股能量，主動寫下一頁。',
+};
+
+
 // ===== js/ui/app.js（階段②③④ UI：本命盤＋西洋流年＋八字＋塔羅＋影片） =====
 // js/ui/app.js — 階段② UI：本命盤＋西洋流年（分頁、表格式星盤、收合區塊、解讀字級調整）。
 // 與引擎組處於同一模組作用域（build-single.mjs 打包），可直接使用
@@ -2492,6 +2789,21 @@ const ASPECT_COLORS = {
   '四分': 'rgb(226,87,82)',
   '六分': 'rgb(73,114,220)',
 };
+
+// 相位矩陣符號（MainActivity.kt:2013-2019 AspectMatrixView）。
+// 以相位「種類」而非角度建索引：本命相位允許 orb（如 58°、63°），照角度取符號會落空。
+const ASPECT_SYMBOLS = { 合相: '☌', 六分: '⚹', 四分: '□', 三分: '△', 對分: '☍' };
+
+// 時間軸主要行星（MainActivity.kt:2192 majorEventBodies）：預設只顯示火～冥事件，
+// 勾選「顯示日、水、金的短期相位」才納入（Android 同預設關閉）。
+const MAJOR_EVENT_BODIES = new Set([Body.Mars, Body.Jupiter, Body.Saturn, Body.Uranus, Body.Neptune, Body.Pluto]);
+
+// 星座元素底色（MainActivity.kt:2191 signElements＋2205-2213 elementColor；火、土、風、水循環）
+const SIGN_ELEMENT_COLORS = [
+  '214,94,78', '179,133,60', '74,126,193', '63,152,151',
+  '214,94,78', '179,133,60', '74,126,193', '63,152,151',
+  '214,94,78', '179,133,60', '74,126,193', '63,152,151',
+];
 
 // 時區選項（預設 Asia/Taipei；zonedate.js 走 Intl，任何 IANA 名稱皆可）
 const TIMEZONES = [
@@ -2520,7 +2832,7 @@ const BASELINE = {
   },
 };
 
-const state = { natal: null, transit: null, interpFont: 14, tarotLast: null };
+const state = { natal: null, transit: null, prog: { method: 'today', momentMs: null, chart: null }, interpFont: 14, tarotLast: null };
 const $ = (sel) => document.querySelector(sel);
 
 function parseCivil(dateStr, timeStr) {
@@ -2546,6 +2858,18 @@ function aspectLine(label, kindName, orb) {
     label + '</span><span class="orb">orb ' + orb.toFixed(1) + '°</span></div>';
 }
 
+// 收合式相位列（v1.3.0，對應 MainActivity.kt:678-715 的「展開／縮文」鈕）：
+// 標題列＝相位文字＋orb＋展開鈕；解讀預設收合，點「展開」才顯示。
+// 解讀文字掛在資料屬性索引（data-group／data-i），點擊時由委派處理器取回，避免把長文字塞進 HTML 屬性。
+function aspectBlock(label, kindName, orb, group, index) {
+  const color = ASPECT_COLORS[kindName] || '#999';
+  return '<div class="aspect-block" data-group="' + group + '" data-i="' + index + '">' +
+    '<div class="aspect"><span class="dot" style="background:' + color + '"></span><span>' +
+    label + '</span><span class="orb">orb ' + orb.toFixed(1) + '°</span>' +
+    '<button class="aspect-toggle" type="button">展開</button></div>' +
+    '<div class="aspect-interp"></div></div>';
+}
+
 function renderNatal() {
   const n = state.natal;
   $('#natal-angles').innerHTML =
@@ -2563,7 +2887,58 @@ function renderNatal() {
         a.first.spec.fullName + ' ' + a.kind.nameZh + ' ' + a.second.spec.fullName,
         a.kind.nameZh, a.orb)).join('')
     : '<p class="sub">Orb 內無相位</p>';
+  renderMatrix(n);
 }
+
+// 相位矩陣（v1.4.0，對應 MainActivity.kt:904-916 buildAspectMatrix＋:1995-2031 AspectMatrixView）：
+// 10×10 網格，行、列皆本命星；下三角（列≥行）有相位時顯示符號，顏色依相位類型。
+// 符號：☌合相　⚹六分　□四分　△三分　☍對分（Android 以 Canvas 繪製，此處用 HTML table）。
+function renderMatrix(n) {
+  const orb = Number($('#b-orb').value);
+  const legend = '△三分　□四分　⚹六分　☍對分　☌合相' +
+    (Number.isFinite(orb) ? '　· Orb ' + orb.toFixed(1) + '°' : '');
+  // 以星體索引建立 (column,row) → 相位 對照（calculateAspects 的 first/second 同點物件）
+  const idx = new Map(n.points.map((p, i) => [p.spec.body, i]));
+  const cellOf = new Map();
+  for (const a of n.aspects) {
+    const i = idx.get(a.first.spec.body);
+    const j = idx.get(a.second.spec.body);
+    if (i === undefined || j === undefined) continue;
+    cellOf.set(Math.max(i, j) + ':' + Math.min(i, j), a);
+  }
+  let html = '<div class="sub" style="margin-bottom:6px">' + legend + '</div>' +
+    '<div class="matrix-scroll"><table class="matrix-table"><tr><th></th>';
+  for (const p of n.points) html += '<th>' + p.spec.shortName + '</th>';
+  html += '</tr>';
+  n.points.forEach((rowPoint, j) => {
+    html += '<tr><th class="matrix-rowhead">' + rowPoint.spec.shortName + '</th>';
+    for (let i = 0; i < n.points.length; i++) {
+      if (i < j) { html += '<td class="matrix-off"></td>'; continue; }
+      const a = cellOf.get(i + ':' + j);
+      if (a) {
+        const sym = ASPECT_SYMBOLS[a.kind.nameZh] || '·';
+        const color = ASPECT_COLORS[a.kind.nameZh] || '#999';
+        const title = rowPoint.spec.fullName + ' ' + a.kind.nameZh + ' ' +
+          colName(n, i) + '　' + a.angle.toFixed(1) + '°　Orb ' + a.orb.toFixed(1) + '°';
+        html += '<td><span class="matrix-sym" style="color:' + color + '" title="' + title + '">' + sym + '</span></td>';
+      } else {
+        html += '<td></td>';
+      }
+    }
+    html += '</tr>';
+  });
+  html += '</table></div>';
+  $('#natal-matrix').innerHTML = html;
+}
+
+function colName(n, i) {
+  const p = n.points[i];
+  return p ? p.spec.fullName : '';
+}
+
+// 收合解讀文字庫（group→文字陣列）：渲染時填入，委派處理器依 data-group／data-i 取回。
+// 避免把長解讀文字塞進 HTML 屬性（引號跳脫風險）。
+state.interpStore = { tr: [], prog: [], tl: [] };
 
 function renderTransit() {
   const t = state.transit;
@@ -2575,11 +2950,148 @@ function renderTransit() {
   });
   $('#transit-info').textContent = '行運時刻：' + fmt.format(t.instantMs) + '（' + tz + '）';
   $('#transit-points').innerHTML = planetTable(t.points);
+  // 相位列＋收合式解讀（TransitInterpretation.interpretTransit；MainActivity.kt:687）
+  state.interpStore.tr = t.aspects.map((a) => interpretTransit(a));
   $('#transit-aspects').innerHTML = t.aspects.length
-    ? t.aspects.map((a) => aspectLine(
+    ? t.aspects.map((a, i) => aspectBlock(
         '行運' + a.transit.spec.shortName + ' ' + a.type.nameZh + ' 本命' + a.natal.spec.shortName,
-        a.type.nameZh, a.orb)).join('')
+        a.type.nameZh, a.orb, 'tr', i)).join('')
     : '<p class="sub">Orb 內無相位</p>';
+  fillAspectInterps('#transit-aspects');
+}
+
+// 把interpStore 的文字填進各相位列的解讀行（並套用目前解讀字級）
+function fillAspectInterps(sel) {
+  document.querySelectorAll(sel + ' .aspect-block').forEach((block) => {
+    const group = block.dataset.group;
+    const i = Number(block.dataset.i);
+    const el = block.querySelector('.aspect-interp');
+    el.textContent = (state.interpStore[group] || [])[i] || '';
+    el.style.fontSize = state.interpFont + 'px';
+  });
+}
+
+// 相位列「展開／縮文」委派（#transit-aspects 與 #prog-aspects 共用）
+function toggleAspectBlock(ev) {
+  const btn = ev.target.closest('.aspect-toggle');
+  if (!btn) return;
+  const block = btn.closest('.aspect-block');
+  const open = block.classList.toggle('open');
+  btn.textContent = open ? '縮文' : '展開';
+}
+
+// ---- 12 個月軌跡＋入相事件（v1.4.0；對應 MainActivity.kt:337-387 計算排程、:723-833 渲染）----
+// 引擎 timeline() 一次算 12 個月（9 星軌跡＋逐日掃描二分收斂的入相事件；Node 實測約 93ms，
+// 瀏覽器 WASM 較重），故先顯示「正在計算…」再以 setTimeout 讓出主緒（Android 用背景執行緒 transitIo）。
+// 快取：以「行運年月」為鍵（對應 Android transitTimelineCache＋YearMonth 鍵，:341-349）；
+// 本命盤重算（natal 物件改變）即失效，與 Android :1720-1721 一致。
+state.timeline = null;      // { monthKey, natalRef, tracks, events }
+state.timelineGen = 0;      // 計算世代：防止過期非同步結果覆蓋新結果
+state.tlShowAll = false;    // 顯示日、水、金短期相位（預設否，對應 Android showAllTransitEvents）
+
+function renderTimeline() {
+  if (!state.natal) return;
+  const gen = ++state.timelineGen;
+  const tz = $('#b-tz').value;
+  const civil = parseCivil($('#t-date').value, $('#t-time').value);
+  const monthKey = civil.year + '-' + civil.month;
+  $('#tl-tracks').innerHTML = '<p class="sub">正在計算 12 個月軌跡…</p>';
+  $('#tl-events').innerHTML = '';
+  $('#tl-count').textContent = '';
+  const cached = state.timeline;
+  if (cached && cached.monthKey === monthKey && cached.natalRef === state.natal) {
+    renderTracks(cached, tz);
+    renderTlEvents(tz);
+    return;
+  }
+  setTimeout(() => {
+    try {
+      const startMs = civilToEpochMs(civil, tz);
+      const tl = timeline({ startMs, months: 12, natal: state.natal, timeZone: tz });
+      tl.monthKey = monthKey;
+      tl.natalRef = state.natal;
+      if (gen !== state.timelineGen) return; // 已有更新的計算，丟棄過期結果
+      state.timeline = tl;
+      renderTracks(tl, tz);
+      renderTlEvents(tz);
+    } catch (err) {
+      showFatal(err);
+    }
+  }, 30);
+}
+
+// 軌跡表（MainActivity.kt:723-738＋TransitTimelineView :2117-2174）：
+// 9 星 × 12 月，每格為每月 1 日 12:00 的星座；底色＝星座元素、逆行字色橘。
+function renderTracks(tl, tz) {
+  const first = epochMsToCivil(tl.startMs, tz);
+  const lastIdx = first.month - 1 + 11;
+  const lastYear = first.year + Math.floor(lastIdx / 12);
+  const lastMonth = (lastIdx % 12) + 1;
+  let html = '<div class="sub">自 ' + first.year + '/' + first.month +
+    '　' + first.year + '/' + first.month + ' – ' + lastYear + '/' + lastMonth +
+    '　｜　每格為每月 1 日 12:00　｜　橘色＝逆行</div>';
+  if (!tl.tracks.length) {
+    html += '<p class="sub">此區間無法取得行運軌跡。</p>';
+  } else {
+    html += '<div class="matrix-scroll"><table class="tl-table"><tr><th></th>';
+    for (let i = 0; i < 12; i++) html += '<th>' + (((first.month - 1 + i) % 12) + 1) + '</th>';
+    html += '</tr>';
+    for (const track of tl.tracks) {
+      html += '<tr><th class="tl-rowhead">' + track.spec.fullName + '</th>';
+      for (const point of track.points) {
+        const sign = signOf(point.longitude);
+        const bg = 'rgba(' + SIGN_ELEMENT_COLORS[sign] + ',0.15)';
+        const style = 'background:' + bg + (point.retrograde ? ';color:#c6733a;font-weight:600' : '');
+        html += '<td style="' + style + '">' + SIGN_NAMES[sign] + '</td>';
+      }
+      for (let i = track.points.length; i < 12; i++) html += '<td></td>';
+      html += '</tr>';
+    }
+    html += '</table></div>';
+  }
+  $('#tl-tracks').innerHTML = html;
+}
+
+// 入相事件清單（MainActivity.kt:767-833 fillTransitEventList）：
+// 依月分組、每列可展開短解讀（shortFor；存 interpStore.tl，沿用 toggleAspectBlock／fillAspectInterps）。
+// Android 每列另有「放大／縮小」鈕，此處簡化為跟隨工具列 A－／A＋全域字級。
+function renderTlEvents(tz) {
+  const tl = state.timeline;
+  if (!tl) return;
+  const events = state.tlShowAll
+    ? tl.events
+    : tl.events.filter((e) => MAJOR_EVENT_BODIES.has(e.transit.body));
+  $('#tl-count').textContent = '顯示 ' + events.length + ' / ' + tl.events.length + ' 筆';
+  if (!events.length) {
+    state.interpStore.tl = [];
+    $('#tl-events').innerHTML = '<p class="sub">此區間沒有符合條件的入相事件。</p>';
+    return;
+  }
+  const fmt = new Intl.DateTimeFormat('zh-TW', {
+    timeZone: tz, month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  });
+  state.interpStore.tl = events.map(shortFor);
+  let html = '';
+  let lastKey = '';
+  events.forEach((ev, i) => {
+    const c = epochMsToCivil(ev.instantMs, tz);
+    const key = c.year + '-' + c.month;
+    if (key !== lastKey) {
+      lastKey = key;
+      html += '<div class="tl-month">' + c.year + ' 年 ' + c.month + ' 月</div>';
+    }
+    const color = ASPECT_COLORS[ev.type.nameZh] || '#999';
+    html += '<div class="aspect-block" data-group="tl" data-i="' + i + '">' +
+      '<div class="aspect"><span class="dot" style="background:' + color + '"></span>' +
+      '<span class="tl-ev" style="color:' + color + '">' + fmt.format(ev.instantMs) +
+      '　行運' + ev.transit.shortName + ' ' + ev.type.nameZh + ' 本命' + ev.natal.spec.shortName +
+      (ev.retrograde ? '　R' : '') + '</span>' +
+      '<button class="aspect-toggle" type="button">展開</button></div>' +
+      '<div class="aspect-interp"></div></div>';
+  });
+  $('#tl-events').innerHTML = html;
+  fillAspectInterps('#tl-events');
 }
 
 function recalcBirth() {
@@ -2613,6 +3125,92 @@ function recalcTransit() {
     lon: Number($('#b-lon').value),
   });
   renderTransit();
+}
+
+// ---- 推運（v1.3.0；對應 Android buildProgressionPanel，MainActivity.kt:396-537）----
+// 三種方法（PROGRESSION_METHODS）：今日星象／二次推運／太陽弧；
+// 時刻控制：datetime-local 指定時刻（出生時區）＋現在＋±10 分／±1 時／±1 日。
+const PROG_METHOD_LABELS = {
+  today: '今日星象（所選時刻的實際行星位置）',
+  secondary: '二次推運（1 天＝1 年）',
+  solarArc: '太陽弧推運',
+};
+// 解讀文字稱謂（interpretProgressed 的 subject；Android 預設「推運」）
+const PROG_SUBJECTS = { today: '行運', secondary: '二次推運', solarArc: '太陽弧' };
+
+// datetime-local（'YYYY-MM-DDTHH:MM'）→ epoch ms；空值＝現在。一律以出生時區解讀。
+function progMomentMs() {
+  const v = $('#p-datetime').value;
+  if (!v) return Date.now();
+  const [datePart, timePart] = v.split('T');
+  return civilToEpochMs(parseCivil(datePart, timePart || '00:00'), $('#b-tz').value);
+}
+
+function setProgInput(ms) {
+  const c = epochMsToCivil(ms, $('#b-tz').value);
+  const date = c.year + '-' + String(c.month).padStart(2, '0') + '-' + String(c.day).padStart(2, '0');
+  const time = String(c.hour).padStart(2, '0') + ':' + String(c.minute).padStart(2, '0');
+  $('#p-datetime').value = date + 'T' + time;
+}
+
+function recalcProgression() {
+  if (!state.natal) return;
+  const todayMs = progMomentMs();
+  state.prog.momentMs = todayMs;
+  const birthMs = civilToEpochMs(parseCivil($('#b-date').value, $('#b-time').value), $('#b-tz').value);
+  const chart = progressedChart({
+    todayMs,
+    birthMs,
+    natal: state.natal,
+    method: state.prog.method,
+    orbBase: Number($('#b-orb').value) || 6.0,
+  });
+  state.prog.chart = chart;
+  renderProgression(chart, birthMs);
+}
+
+function renderProgression(chart, birthMs) {
+  const tz = $('#b-tz').value;
+  const fmt = new Intl.DateTimeFormat('zh-TW', {
+    timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  });
+  // 「今天」判定：推運時刻與當前時刻在出生時區的民事日期相同（MainActivity.kt:418）
+  const cNow = epochMsToCivil(Date.now(), tz);
+  const cMoment = epochMsToCivil(chart.todayMs, tz);
+  const isToday = cNow.year === cMoment.year && cNow.month === cMoment.month && cNow.day === cMoment.day;
+  const methodName = PROG_METHOD_LABELS[chart.method] || chart.method;
+  $('#prog-info').innerHTML =
+    '<div>推運時刻：' + fmt.format(chart.todayMs) + (isToday ? '（今天）' : '') +
+    '　｜　生日 ' + fmt.format(birthMs) + '（' + tz + '）</div>' +
+    '<div>年齡 ' + chart.ageYears.toFixed(1) + ' 歲　｜　' + methodName + '</div>' +
+    '<div>推運星歷 ' + fmt.format(chart.progressedInstantMs) + '　｜　宮位由本命太陽星座順數</div>';
+  $('#prog-points').innerHTML = chart.points.length
+    ? planetTable(chart.points)
+    : '<p class="sub">此時間點無法取得推運星位。</p>';
+  // 推運相位＋收合式解讀（Android 推運面板未列相位，此處比照流年相位加收合解讀）
+  const subject = PROG_SUBJECTS[chart.method] || '推運';
+  state.interpStore.prog = chart.aspects.map((a) => interpretProgressed(a, subject));
+  $('#prog-aspects').innerHTML = chart.aspects.length
+    ? chart.aspects.map((a, i) => aspectBlock(
+        subject + a.progressed.spec.shortName + ' ' + a.type.nameZh + ' 本命' + a.natal.spec.shortName,
+        a.type.nameZh, a.orb, 'prog', i)).join('')
+    : '<p class="sub">Orb 內無相位</p>';
+  fillAspectInterps('#prog-aspects');
+}
+
+function setProgMethod(method) {
+  if (state.prog.method === method) return;
+  state.prog.method = method;
+  document.querySelectorAll('#prog-methods .method-btn').forEach((b) =>
+    b.classList.toggle('active', b.dataset.method === method));
+  recalcProgression();
+}
+
+function shiftProgMoment(deltaMs) {
+  const base = state.prog.momentMs ?? Date.now();
+  setProgInput(base + deltaMs);
+  recalcProgression();
 }
 
 // 八字（階段③）：四柱本命盤＋運勢推移（bazi-ui.js 純函數渲染）。
@@ -2751,8 +3349,11 @@ function loadYoutube() {
 
 function recalcAll() {
   try {
+    state.timeline = null; // 本命盤將重算，時間軸快取失效（對應 Android :1720-1721）
     recalcBirth();
     recalcTransit();
+    if (!$('#tab-transit').classList.contains('hidden')) renderTimeline();
+    recalcProgression();
     recalcBazi();
   } catch (err) {
     showFatal(err);
@@ -2763,13 +3364,16 @@ function switchTab(name) {
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
   $('#tab-natal').classList.toggle('hidden', name !== 'natal');
   $('#tab-transit').classList.toggle('hidden', name !== 'transit');
+  $('#tab-prog').classList.toggle('hidden', name !== 'prog');
   $('#tab-bazi').classList.toggle('hidden', name !== 'bazi');
   $('#tab-tarot').classList.toggle('hidden', name !== 'tarot');
   $('#tab-video').classList.toggle('hidden', name !== 'video');
+  // 時間軸首次進入時才計算（避免拖慢啟動）；快取命中時同步繪製，幾乎無感。
+  if (name === 'transit') renderTimeline();
 }
 
 function applyFont() {
-  document.querySelectorAll('.interp-body').forEach((el) => {
+  document.querySelectorAll('.interp-body, .aspect-interp').forEach((el) => {
     el.style.fontSize = state.interpFont + 'px';
   });
 }
@@ -2826,7 +3430,7 @@ const App = {
     $('#b-tz').innerHTML = TIMEZONES.map((z) =>
       '<option value="' + z + '"' + (z === 'Asia/Taipei' ? ' selected' : '') + '>' + z + '</option>').join('');
     $('#b-house').innerHTML = HOUSE_SYSTEM_OPTIONS.map((o, i) =>
-      '<option value="' + i + '"' + (o.system === HouseSystem.WholeSign ? ' selected' : '') + '>' + o.label + '</option>').join('');
+      '<option value="' + i + '"' + (o.system === HouseSystem.Placidus ? ' selected' : '') + '>' + o.label + '</option>').join('');
     $('#b-zodiac').innerHTML = ZODIAC_OPTIONS.map((o, i) =>
       '<option value="' + i + '">' + o.label + '</option>').join('');
     $('#b-ayanamsa').innerHTML = AYANAMSA_OPTIONS.map((o, i) =>
@@ -2838,10 +3442,31 @@ const App = {
     // 事件
     $('#btn-recalc').addEventListener('click', recalcAll);
     $('#btn-transit').addEventListener('click', () => {
-      try { recalcTransit(); } catch (err) { showFatal(err); }
+      try {
+        recalcTransit();
+        renderTimeline(); // 行運日期可能已改；月份鍵相同的快取會直接命中
+      } catch (err) { showFatal(err); }
     });
     document.querySelectorAll('.tab').forEach((b) =>
       b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    // 推運（v1.3.0）：方法鈕委派＋datetime-local／現在／±移動＋相位列展開委派
+    document.querySelectorAll('#prog-methods .method-btn').forEach((b) =>
+      b.addEventListener('click', () => setProgMethod(b.dataset.method)));
+    setProgInput(Date.now());
+    $('#p-datetime').addEventListener('change', recalcProgression);
+    $('#p-now').addEventListener('click', () => { setProgInput(Date.now()); recalcProgression(); });
+    $('#p-shift').addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button[data-shift]');
+      if (btn) shiftProgMoment(Number(btn.dataset.shift) * 60_000);
+    });
+    $('#transit-aspects').addEventListener('click', toggleAspectBlock);
+    $('#prog-aspects').addEventListener('click', toggleAspectBlock);
+    // 時間軸入相事件（v1.4.0）：展開委派＋「顯示日、水、金」過濾核取框
+    $('#tl-events').addEventListener('click', toggleAspectBlock);
+    $('#tl-show-all').addEventListener('change', (ev) => {
+      state.tlShowAll = ev.target.checked;
+      renderTlEvents($('#b-tz').value);
+    });
     $('#font-up').addEventListener('click', () => {
       state.interpFont = Math.min(24, state.interpFont + 2);
       applyFont();
@@ -2849,6 +3474,17 @@ const App = {
     $('#font-down').addEventListener('click', () => {
       state.interpFont = Math.max(12, state.interpFont - 2);
       applyFont();
+    });
+    // 本命盤時刻移動（v1.4.2）：比照 #p-shift 委派，直接改出生日期／時間（跨日自動進位）後整頁重算
+    $('#b-shift').addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button[data-shift]');
+      if (!btn) return;
+      const c = parseCivil($('#b-date').value, $('#b-time').value);
+      const d = new Date(c.year, c.month - 1, c.day, c.hour, c.minute + Number(btn.dataset.shift));
+      $('#b-date').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
+        '-' + String(d.getDate()).padStart(2, '0');
+      $('#b-time').value = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      recalcAll();
     });
     // 八字選擇器（階段③）：點擊流年／流月／流日／流時膠囊 → 釘選重算（calculateFortunes options）
     $('#bazi-fortune').addEventListener('click', (ev) => {
