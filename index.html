@@ -208,7 +208,7 @@ tr:last-child td { border-bottom: none; }
 </head>
 <body>
 <header>
-  <h1>AstroChart 星盤<span class="ver">v1.2.0</span></h1>
+  <h1>AstroChart 星盤<span class="ver">v1.2.1</span></h1>
   <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋八字＋塔羅＋影片 ・ 階段④尾巴（2026-12-11）</div>
 </header>
 <section class="form">
@@ -2453,11 +2453,20 @@ function youtubeUrlOf(raw) {
   return s;
 }
 
-// 觀看網址／行動版網址 → 嵌入用網址（iframe 用；無影片 id 時原樣回傳）
+// 從各種網址抽出影片編號（watch?v＝／youtu.be／shorts／live／embed／v＝）；
+// 非影片頁（頻道、首頁、只帶 ?si= 等）回傳 null。
+function youtubeVideoId(raw) {
+  const s = String(raw == null ? '' : raw);
+  const m = s.match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  return m ? m[1] : null;
+}
+
+// 觀看網址／行動版網址 → 嵌入用網址（iframe 用；無影片 id 時原樣回傳）。
+// 呼叫端應先用 youtubeVideoId 判斷，無 id 時不要嵌 iframe（會被 YouTube 拒絕連線）。
 function youtubeEmbedUrl(url) {
+  const id = youtubeVideoId(url);
+  if (id) return 'https://www.youtube.com/embed/' + id;
   const s = String(url || '');
-  const m = s.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-  if (m) return 'https://www.youtube.com/embed/' + m[1];
   return s || 'https://m.youtube.com';
 }
 
@@ -2722,11 +2731,20 @@ function showCopyFallback(text) {
 // 模組與測試保留在 repo（js/ui/celebrity.js＋test-lookup.mjs），未組進單檔；
 // 端點穩定後再把 #tab-celebrity 分頁、lookupCelebrity 與事件接回即可。
 
-// YouTube（階段④尾巴）：讀網址 → youtubeUrlOf → iframe 嵌入＋「新視窗開啟」備援。
+// YouTube（階段④尾巴）：讀網址 → youtubeVideoId 認影片編號 → iframe 嵌入＋「新視窗開啟」備援。
+// 無編號（頻道頁／首頁／只帶 ?si=）時不嵌 iframe（會被 YouTube 拒絕連線），改顯示提示。
 function loadYoutube() {
-  const url = youtubeUrlOf($('#yt-url').value);
-  const embed = youtubeEmbedUrl(url);
-  $('#yt-frame-host').innerHTML = renderYoutubeFrame(embed) +
+  const raw = $('#yt-url').value;
+  const url = youtubeUrlOf(raw);
+  const id = youtubeVideoId(raw) || youtubeVideoId(url);
+  if (!id) {
+    $('#yt-frame-host').innerHTML =
+      '<p class="sub">❌ 找不到影片編號。請貼「單一影片」的網址（含 ' +
+      '<code>v=</code>、<code>youtu.be/</code> 或 <code>shorts/</code>），頻道頁或首頁無法嵌入。</p>';
+    $('#yt-open').href = url;
+    return;
+  }
+  $('#yt-frame-host').innerHTML = renderYoutubeFrame('https://www.youtube.com/embed/' + id) +
     '<p class="sub" style="margin-top:6px;">若影片空白＝創作者禁止嵌入，請用「新視窗開啟」。</p>';
   $('#yt-open').href = url;
 }
