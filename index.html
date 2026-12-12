@@ -73,6 +73,8 @@ button {
   background: var(--accent);
   color: #fff;
   cursor: pointer;
+  /* v1.6.1：停用雙擊放大（iPhone 快速連點相近按鈕會被判定雙擊而放大）；捏合縮放仍保留 */
+  touch-action: manipulation;
 }
 button.ghost { background: #e9e9ee; color: var(--fg); }
 button:disabled { opacity: 0.45; cursor: default; }
@@ -308,8 +310,8 @@ tr:last-child td { border-bottom: none; }
 </head>
 <body>
 <header>
-  <h1>AstroChart 星盤<span class="ver">v1.6.0</span></h1>
-  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.6.0（2026-12-12）</div>
+  <h1>AstroChart 星盤<span class="ver">v1.6.1</span></h1>
+  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.6.1（2026-12-12）</div>
 </header>
 <section class="form">
   <div class="row">
