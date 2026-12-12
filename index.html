@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
 <title>AstroChart 星盤（單檔離線版）</title>
 <style>
-/* js/ui/style.css — 階段② UI 樣式（行動優先、淺色主題） */
+/* js/ui/style.css — 階段② UI 樣式（行動優先、淺色主題；v1.8.0 新增黑灰模式） */
 :root {
   --fg: #1c1c1e;
   --muted: #6b6b70;
@@ -14,6 +14,35 @@
   --card: #ffffff;
   --line: #d9d9de;
   --accent: #4a6fdc;
+  /* v1.8.0：輔助色抽成變數，黑灰模式整組覆蓋 */
+  --tint: #eef1fb;        /* 強調色淺底（版本徽章、選中膠囊、相位鈕） */
+  --tint-line: #c9d4f0;   /* 強調色淺底框線 */
+  --chip: #e9e9ee;        /* 次級按鈕底色（ghost／連結／method） */
+  --input-bg: #fff;       /* 輸入框、膠囊、卡片底 */
+  --retro-fg: #c0392b;    /* 逆行、錯誤文字 */
+  --ok-fg: #1e7d32;       /* 成功文字 */
+  --plain-bg: #eaf6ee;    /* 白話鈕淺綠底 */
+  --plain-fg: #2e7d4f;    /* 白話鈕綠字／反白底 */
+  color-scheme: light;
+}
+/* v1.8.0 黑灰模式：data-theme="dark" 時整組覆蓋；color-scheme:dark 讓原生
+   input／select／卷軸跟隨深色。切換由 app.js 寫入 localStorage 並在載入前套用。 */
+:root[data-theme="dark"] {
+  --fg: #e8e8ec;
+  --muted: #9a9aa2;
+  --bg: #17181c;
+  --card: #202127;
+  --line: #34353d;
+  --accent: #7b96e8;
+  --tint: #2a3040;
+  --tint-line: #3d4763;
+  --chip: #2c2d35;
+  --input-bg: #26272e;
+  --retro-fg: #e57368;
+  --ok-fg: #56b26a;
+  --plain-bg: #22332a;
+  --plain-fg: #6fbf8d;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -32,8 +61,8 @@ h1 { margin: 0; font-size: 18px; }
   font-size: 11px;
   font-weight: 600;
   color: var(--accent);
-  background: #eef1fb;
-  border: 1px solid #c9d4f0;
+  background: var(--tint);
+  border: 1px solid var(--tint-line);
   border-radius: 999px;
   padding: 1px 8px;
   vertical-align: middle;
@@ -61,7 +90,7 @@ h1 { margin: 0; font-size: 18px; }
   padding: 7px 8px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--input-bg);
   color: var(--fg);
   min-width: 0;
 }
@@ -76,7 +105,7 @@ button {
   /* v1.6.1：停用雙擊放大（iPhone 快速連點相近按鈕會被判定雙擊而放大）；捏合縮放仍保留 */
   touch-action: manipulation;
 }
-button.ghost { background: #e9e9ee; color: var(--fg); }
+button.ghost { background: var(--chip); color: var(--fg); }
 button:disabled { opacity: 0.45; cursor: default; }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 a.btn-link {
@@ -84,7 +113,7 @@ a.btn-link {
   font-size: 15px;
   padding: 8px 16px;
   border-radius: 8px;
-  background: #e9e9ee;
+  background: var(--chip);
   color: var(--fg);
   text-decoration: none;
 }
@@ -134,7 +163,7 @@ table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
 th { color: var(--muted); font-weight: 500; font-size: 12px; }
 tr:last-child td { border-bottom: none; }
-.retro { color: #c0392b; font-size: 12px; white-space: nowrap; }
+.retro { color: var(--retro-fg); font-size: 12px; white-space: nowrap; }
 .aspect {
   display: flex;
   align-items: center;
@@ -154,8 +183,8 @@ tr:last-child td { border-bottom: none; }
   max-width: 720px;
   margin: 0 auto;
 }
-#status.ok { color: #1e7d32; }
-#status.err { color: #c0392b; }
+#status.ok { color: var(--ok-fg); }
+#status.err { color: var(--retro-fg); }
 .hidden { display: none; }
 /* ---- 八字（階段③，2026-12-10；對應 bazi-ui.js 輸出之 class） ---- */
 .bazi-table td .gz { font-size: 18px; font-weight: 600; }
@@ -168,14 +197,14 @@ tr:last-child td { border-bottom: none; }
 .qy { font-size: 13px; color: var(--muted); margin: 6px 0; }
 .pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
 .pill-title { font-size: 12px; color: var(--muted); min-width: 32px; }
-.pill { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 13px; background: #fff; white-space: nowrap; cursor: pointer; }
-.pill.sel { border-color: var(--accent); color: var(--accent); font-weight: 600; background: #eef1fb; }
+.pill { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 13px; background: var(--input-bg); white-space: nowrap; cursor: pointer; }
+.pill.sel { border-color: var(--accent); color: var(--accent); font-weight: 600; background: var(--tint); }
 .pill .tg { color: var(--muted); font-size: 11px; margin-left: 2px; } /* v1.4.4：膠囊內十神 */
 .sel-line { font-size: 13px; margin: 4px 0; }
 /* ---- 階段④ 塔羅 ---- */
 .tarot-head { font-weight: 600; margin: 8px 0; }
 .tarot-actions { margin: 4px 0 8px; }
-.copy-btn { font-size: 13px; padding: 6px 12px; background: #e9e9ee; color: var(--fg); }
+.copy-btn { font-size: 13px; padding: 6px 12px; background: var(--chip); color: var(--fg); }
 .copy-btn:disabled { opacity: 0.8; cursor: default; }
 .copy-fallback { margin: 8px 0; }
 .copy-fallback textarea {
@@ -185,12 +214,12 @@ tr:last-child td { border-bottom: none; }
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--input-bg);
   color: var(--fg);
 }
 .tarot-card-block { border-top: 1px solid var(--line); padding: 10px 0; margin-top: 8px; }
 .tarot-pos { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-.tcard-face { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fff; max-width: 320px; }
+.tcard-face { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--input-bg); max-width: 320px; }
 .tcard-glyph { font-size: 44px; line-height: 1; }
 .tcard-corner { font-size: 12px; color: var(--muted); }
 .tcard-name { font-weight: 600; }
@@ -205,7 +234,7 @@ tr:last-child td { border-bottom: none; }
   font-size: 12px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: #eef1fb;
+  background: var(--tint);
   color: var(--accent);
   margin-left: 8px;
 }
@@ -217,12 +246,12 @@ tr:last-child td { border-bottom: none; }
   font-size: 12px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: #eaf6ee;
-  color: #2e7d4f;
+  background: var(--plain-bg);
+  color: var(--plain-fg);
   margin-left: 6px;
 }
 .aspect-plain-toggle:active { opacity: 0.7; }
-.aspect-plain-toggle.active { background: #2e7d4f; color: #fff; }
+.aspect-plain-toggle.active { background: var(--plain-fg); color: var(--plain-bg); }
 /* 白話行預設隱藏；.plain-on 開啟時白話在上、術語句以較小灰字並列在下 */
 .aspect-block .aspect-plain { display: none; }
 .aspect-block.plain-on .aspect-plain { display: block; }
@@ -235,14 +264,14 @@ tr:last-child td { border-bottom: none; }
   font-size: 13px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: #e9e9ee;
+  background: var(--chip);
   color: var(--fg);
 }
 .method-btn.active {
-  background: #eef1fb;
+  background: var(--tint);
   color: var(--accent);
   font-weight: 600;
-  outline: 1px solid #c9d4f0;
+  outline: 1px solid var(--tint-line);
 }
 #prog-methods .field-label { align-self: center; }
 #p-shift { align-items: center; }
@@ -280,8 +309,8 @@ tr:last-child td { border-bottom: none; }
   .natal-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 }
 
-/* ---- v1.4.4 本命星盤輪（Canvas；touch-action:none 讓拖曳不被頁面捲動搶走） ---- */
-#b-wheel {
+/* ---- v1.4.4 本命星盤輪（Canvas；touch-action:none 讓拖曳不被頁面捲動搶走）；v1.7.0 流年／推運輪共用 ---- */
+#b-wheel, #t-wheel, #p-wheel {
   display: block;
   margin: 2px auto 4px;
   width: 100%;
@@ -292,7 +321,7 @@ tr:last-child td { border-bottom: none; }
   background: var(--card);
   border-radius: 8px;
 }
-#b-wheel:active { cursor: grabbing; }
+#b-wheel:active, #t-wheel:active, #p-wheel:active { cursor: grabbing; }
 .wheel-sel { font-size: 13px; color: var(--fg); min-height: 20px; margin-top: 2px; }
 
 /* ---- v1.4.4 本命四角併入本命行星表（10 顆在上、ASC／MC 在下方，宮位欄為「—」） ---- */
@@ -300,6 +329,16 @@ tr:last-child td { border-bottom: none; }
 .angle-sep td { border-top: 1px solid var(--line); }
 
 </style>
+<script>
+/* v1.8.0 黑灰模式：首繪前套用已儲存主題，避免淺色閃一下 */
+(function () {
+  try {
+    if (localStorage.getItem('astrochart-theme') === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  } catch (e) { /* 私密模式等 localStorage 不可用時忽略，維持淺色 */ }
+})();
+</script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#4a6fdc">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -310,8 +349,8 @@ tr:last-child td { border-bottom: none; }
 </head>
 <body>
 <header>
-  <h1>AstroChart 星盤<span class="ver">v1.6.1</span></h1>
-  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.6.1（2026-12-12）</div>
+  <h1>AstroChart 星盤<span class="ver">v1.8.0</span></h1>
+  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.8.0（2026-12-12）</div>
 </header>
 <section class="form">
   <div class="row">
@@ -334,6 +373,7 @@ tr:last-child td { border-bottom: none; }
     <button id="btn-recalc">更新星盤</button>
     <button class="ghost" id="font-down" title="調小解讀字級">A－</button>
     <button class="ghost" id="font-up" title="調大解讀字級">A＋</button>
+    <button class="ghost" id="btn-theme" title="切換淺色／黑灰介面">🌙 黑灰介面</button>
     <span class="sub">A－／A＋ 僅調整解讀文字大小</span>
   </div>
   <div class="row" id="b-shift">
@@ -380,6 +420,11 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><label>　</label><button id="btn-transit">更新流年</button></div>
     </div>
     <div class="sub" id="transit-info"></div>
+    <details class="card" open><summary>流年星盤輪（本命宮位框架＋行運星）</summary><div class="panel">
+      <canvas id="t-wheel" width="360" height="360" aria-label="流年星盤輪"></canvas>
+      <div class="sub">左右拖曳微調行運時間（4px＝1 分鐘）；點行星看詳細位置。</div>
+      <div class="wheel-sel" id="t-wheel-sel"></div>
+    </div></details>
     <details class="card"><summary>行運行星（12 顆，含凱龍、北交）</summary><div class="panel" id="transit-points"></div></details>
     <details class="card"><summary>行運相位（行運星 vs 本命星）</summary><div class="panel" id="transit-aspects"></div></details>
     <details class="card" open><summary>12 個月軌跡（不含月亮）</summary><div class="panel" id="tl-tracks"></div></details>
@@ -414,6 +459,11 @@ tr:last-child td { border-bottom: none; }
       <button class="ghost" data-shift="1440" type="button">＋1日</button>
     </div>
     <div class="sub" id="prog-info" style="margin-bottom:8px"></div>
+    <details class="card" open><summary>推運星盤輪（本命宮位框架＋推運星）</summary><div class="panel">
+      <canvas id="p-wheel" width="360" height="360" aria-label="推運星盤輪"></canvas>
+      <div class="sub">左右拖曳微調推運時刻（4px＝1 分鐘）；點行星看詳細位置。</div>
+      <div class="wheel-sel" id="p-wheel-sel"></div>
+    </div></details>
     <details class="card"><summary>推運行星（12 顆，含凱龍、北交）</summary><div class="panel" id="prog-points"></div></details>
     <details class="card"><summary>推運相位矩陣（列＝本命星、欄＝推運星）</summary><div class="panel" id="prog-matrix"></div></details>
     <details class="card"><summary>推運相位（推運星 vs 本命星）</summary><div class="panel" id="prog-aspects"></div></details>
@@ -443,6 +493,8 @@ tr:last-child td { border-bottom: none; }
     <div class="sub">此區需要網路。部分影片禁止嵌入，若下方空白請改用「新視窗開啟」。</div>
     <div class="panel" id="yt-frame-host"><p class="sub">貼上 YouTube 網址後按「載入影片」（或直接按 Enter）。</p></div>
   </section>
+  <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
+       上線時還原此 section＋nav 按鈕＋副標「名人」即可；app.js 接線已做元素存在 guards） -->
   <details class="card"><summary>關於與使用說明</summary><div class="panel sub">
     <p>本檔為單檔離線版：星曆核心（WASM）與資料以 base64 內嵌，無需網路、雙擊即可開啟。</p>
     <p>iPhone：將本檔傳入手機（AirDrop／檔案 App）後用 Safari 開啟，或「加入主畫面」。部分 iOS 版本的檔案 App 預覽可能不執行腳本，若遇到請改用 Safari 開啟。</p>
@@ -1386,6 +1438,16 @@ function formatDegree(v) {
   return `${String(deg).padStart(2, '0')}°${String(min).padStart(2, '0')}′`;
 }
 
+// 宮頭浮點噪聲吸附（v1.6.2）：@astrologer/ephemera 的 WholeSign 宮頭偶帶 ~1e-14°
+// 誤差（如 29.999999999999964 而非 30），floor 顯示會掉成前星座 29°59′，
+// 看起來像「一個星座跨兩宮」（使用者實測回報）。距星座邊界 1e-9°（≈0.004 角秒）
+// 以內視為數值噪聲，吸附到精確邊界值；其他宮位制宮頭任意分佈，幾乎不會觸發。
+function snapCusp(v) {
+  const n = norm(v);
+  const snapped = Math.round(n / 30.0) * 30.0;
+  return Math.abs(n - snapped) < 1e-9 ? snapped % 360.0 : n;
+}
+
 // ---------------------------------------------------------------------------
 // 本命盤（對應 MainActivity.kt:1750-1799 recalculate 的 rebuildAstro 分支）
 // ---------------------------------------------------------------------------
@@ -1406,7 +1468,7 @@ function natalChart({ birthMs, lat = 25.033, lon = 121.5654, houseSystem, ayanam
   const info = eph.housesInfo(jds.jdUt, lon, lat, houseSystem);
   if (!info) throw new Error('無法計算這組地點與宮位制');
   const ascMc = eph.houseAngles(jds.jdUt, lon, lat);
-  let cusps = info.cusps.map((c) => norm(c - ayan));
+  let cusps = info.cusps.map((c) => snapCusp(c - ayan));
   const asc = norm(ascMc.ascendant - ayan);
   const mc = norm(ascMc.mc - ayan);
   // 恆星黃道＋整宮制：宮頭改由上升點所在星座起始重排（MainActivity.kt:1777-1780）
@@ -1458,7 +1520,7 @@ function calculateAspects(points, maxOrb) {
 function momentCusps(jdUt, ayan, lat, lon, natal) {
   const info = eph.housesInfo(jdUt, lon, lat, natal.houseSystem);
   if (!info) return natal.cusps;
-  let cusps = info.cusps.map((c) => norm(c - ayan));
+  let cusps = info.cusps.map((c) => snapCusp(c - ayan));
   if (natal.sidereal && natal.houseSystem === HouseSystem.WholeSign) {
     const asc = norm(eph.houseAngles(jdUt, lon, lat).ascendant - ayan);
     const start = Math.floor(asc / 30.0) * 30.0;
@@ -2679,6 +2741,70 @@ function renderYoutubeFrame(embedUrl) {
 }
 
 
+// ===== js/ui/celebrity-data.js（同月同日生日名人內建靜態清單） =====
+// js/ui/celebrity-data.js — 同月同日生日名人內建靜態清單（v1.7.0 名人查詢資料）。
+// 資料來源：開發期自 Wikidata 策展（2026-12-12），App 執行期不連 Wikidata、離線可用：
+//   - 只取人類（P31＝Q5）且有出生日期（P569）；
+//   - 地區過濾：國籍 P27 或出生地 P19→P17 ∈ {台灣 Q865、中國 Q148、日本 Q17、美國 Q30}；
+//   - 名氣過濾：維基百科 sitelink 數 ≥ 10；
+//   - 名稱取 zh-hant 標籤；依「名稱＋出生年」去重；
+//   - 每日以地區優先序（台→中→日→美）排序，同區再依出生年新→舊；每日最多 30 位。
+// 格式：key 'M-D'（月／日不補零）→ 陣列；條目 { n: 姓名, y: 出生年（null＝未知）, r: 地區碼 }。
+// 地區碼：0＝台灣 1＝中國 2＝日本 3＝美國。
+const CELEBRITY_DATA = {};
+
+// ===== js/ui/celebrity.js（名人查詢：靜態查詢＋分頁渲染） =====
+// js/ui/celebrity.js — 同月同日生日名人查詢（靜態內建版，v1.7.0）。
+// 資料來自 js/ui/celebrity-data.js（內建靜態清單，開發期自 Wikidata 策展；
+// 執行期不連任何網路、離線可用）。舊 Wikidata 線上查詢版因端點不穩於 2026-12-11 暫緩，
+// 2026-12-12 改以內建清單上線（使用者指示：不用 wiki）。
+// 分頁：每頁 10 位，「顯示其他 10 人」鈕加映（分頁狀態由 app.js 的 state.celeb.shown 保管）。
+
+
+const CELEBRITY_PAGE_SIZE = 10;
+
+// 地區碼→中文標籤（0＝台灣 1＝中國 2＝日本 3＝美國；與資料檔排序一致）
+const CELEBRITY_REGION_LABELS = ['台灣', '中國', '日本', '美國'];
+
+// 查詢某月／日出生的名人清單（照資料檔順序：地區優先序→出生年新→舊）。
+// 月／日無效或該日未收錄時回空陣列。
+function lookupBirthdayCelebrities(month, day) {
+  const m = Math.trunc(Number(month));
+  const d = Math.trunc(Number(day));
+  if (!(m >= 1 && m <= 12) || !(d >= 1 && d <= 31)) return [];
+  const rows = CELEBRITY_DATA[m + '-' + d] || [];
+  return rows.map((e) => ({
+    name: e.n,
+    birthYear: e.y == null ? null : e.y,
+    regionLabel: CELEBRITY_REGION_LABELS[e.r] || '',
+  }));
+}
+
+// 渲染結果列表（純函數）：顯示前 shown 位；尚有更多時附「顯示其他 N 人」分頁鈕。
+// 空結果給提示文字。按鈕 id＝celeb-more（app.js 以事件委派加映下一頁）。
+function renderCelebrityResults(list, month, day, shown = CELEBRITY_PAGE_SIZE) {
+  if (!list.length) {
+    return `<p class="sub">查不到 ${month}/${day} 出生的名人（內建清單未收錄該日）。</p>`;
+  }
+  const visible = list.slice(0, shown);
+  const rows = visible.map((p) =>
+    '<tr><td>' + escapeHtml(p.name) + '</td><td>' + (p.birthYear == null ? '—' : p.birthYear) +
+    '</td><td>' + escapeHtml(p.regionLabel) + '</td></tr>').join('');
+  let html = `<p class="sub">共 ${list.length} 位（${month}/${day} 生日；地區：台→中→日→美；已顯示 ${visible.length} 位）：</p>` +
+    '<table><tr><th>姓名</th><th>出生年</th><th>地區</th></tr>' + rows + '</table>';
+  if (list.length > shown) {
+    const more = Math.min(CELEBRITY_PAGE_SIZE, list.length - shown);
+    html += '<div class="row"><button class="ghost" id="celeb-more" type="button">顯示其他 ' + more + ' 人</button></div>';
+  }
+  return html;
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 // ===== js/engine/interpretation.js（規則式相位解讀文字庫） =====
 // js/engine/interpretation.js — 規則式相位解讀文字庫（v1.3.0）。
 // 移植自 Android 版 TransitInterpretation.kt（218 行，逐句對照）：
@@ -2983,6 +3109,7 @@ const FALLBACK_ADVICE = {
 
 // ===== js/ui/wheel.js（本命星盤輪） =====
 // js/ui/wheel.js — 本命星盤輪（v1.4.4；移植 Android AstroWheelView，MainActivity.kt:1893-1993）。
+// v1.7.0：drawWheel 支援 opts.overlay（流年／推運星覆蓋本命宮位框架）。
 // 純幾何＋Canvas 繪製，不碰 DOM：app.js 負責取得 canvas、尺寸、pointer 事件與重繪時機。
 // 角度約定與 Android 相同：ASC 在正左方，黃經增加方向逆時針（angle＝經度－ASC＋180°）。
 
@@ -3007,6 +3134,13 @@ const WHEEL_SIDEREAL_SIGN_NAMES = ['白羊', '金牛', '雙子', '巨蟹', '獅�
 
 // 星座元素色彩（火、土、風、水循環；Android elementColor）
 const WHEEL_ELEMENT_COLORS = ['rgb(214,94,78)', 'rgb(179,133,60)', 'rgb(74,126,193)', 'rgb(63,152,151)'];
+
+// 深色主題覆蓋（v1.8.0 黑灰模式）：深色卡片背景下「上升」與宮號文字需改亮；
+// 其餘線與行星點本為中淺色調，深色背景即可讀，不另覆蓋。
+const WHEEL_DARK_COLORS = {
+  asc: 'rgb(226,229,235)',
+  houseNo: 'rgb(151,161,180)',
+};
 
 const WHEEL_PX_PER_MINUTE = 4;   // 拖曳 4px＝1 分鐘（Android dp(4)）
 const WHEEL_SELECT_RADIUS = 18;  // 點選行星的命中半徑（px）
@@ -3079,14 +3213,23 @@ function describePlanet(chart, index) {
 /**
  * 繪製星盤輪。
  * @param ctx CanvasRenderingContext2D（已依 devicePixelRatio 縮放，座標用 CSS px）
- * @param chart natalChart() 回傳值（points／cusps／asc／aspects／sidereal）
- * @param opts { width, height, selected, aspectColors }（aspectColors：nameZh→CSS 色）
+ * @param chart 框架盤 natalChart() 回傳值（points／cusps／asc／aspects／sidereal）
+ * @param opts { width, height, selected, aspectColors, overlay, theme }
+ *   aspectColors：nameZh→CSS 色。
+ *   overlay（v1.7.0 流年／推運星盤輪）＝{ points, aspects }：提供時行星環改畫 overlay.points、
+ *   內圈相位線改畫 overlay.aspects（shape 同 chart.aspects：{first, second, kind}），
+ *   框架（星座圈、宮位線、宮號、ASC）仍用 chart（本命）；selected 為 overlay.points 索引。
+ *   theme（v1.8.0 黑灰模式）＝'dark' 時上升／宮號文字改用亮色（WHEEL_DARK_COLORS）。
  */
 function drawWheel(ctx, chart, opts = {}) {
   const width = opts.width || 360;
   const height = opts.height || width;
   const selected = Number.isInteger(opts.selected) ? opts.selected : -1;
   const aspectColors = opts.aspectColors || {};
+  const overlay = opts.overlay || null;
+  const dark = opts.theme === 'dark';
+  const ringPoints = overlay && overlay.points ? overlay.points : chart.points;
+  const aspList = overlay && overlay.aspects ? overlay.aspects : (chart.aspects || []);
   const { cx, cy, r } = wheelLayout(width, height);
 
   // 三層同心圓
@@ -3120,17 +3263,17 @@ function drawWheel(ctx, chart, opts = {}) {
     ctx.lineTo(cx + Math.cos(a) * r * 0.77, cy + Math.sin(a) * r * 0.77);
     ctx.stroke();
     const ha = wheelAngle(cusp + 15, chart.asc);
-    ctx.fillStyle = WHEEL_COLORS.houseNo;
+    ctx.fillStyle = dark ? WHEEL_DARK_COLORS.houseNo : WHEEL_COLORS.houseNo;
     ctx.font = '10px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(idx + 1), cx + Math.cos(ha) * r * 0.64, cy + Math.sin(ha) * r * 0.64);
   });
 
-  // 相位線（r×0.49 內圈、半透明；色彩依相位種類）
+  // 相位線（r×0.49 內圈、半透明；色彩依相位種類；有覆蓋層時畫覆蓋層相位）
   ctx.lineWidth = 1;
   ctx.globalAlpha = 150 / 255;
-  (chart.aspects || []).forEach((asp) => {
+  aspList.forEach((asp) => {
     const a1 = wheelAngle(asp.first.longitude, chart.asc);
     const a2 = wheelAngle(asp.second.longitude, chart.asc);
     ctx.strokeStyle = aspectColors[asp.kind.nameZh] || 'rgb(153,153,153)';
@@ -3152,9 +3295,10 @@ function drawWheel(ctx, chart, opts = {}) {
     ctx.fillText(names[i], cx + Math.cos(a) * r * 0.88, cy + Math.sin(a) * r * 0.88);
   }
 
-  // 行星點（r×0.70；選取金／逆行橘／一般藍，點內放簡稱）
-  chart.points.forEach((p, idx) => {
-    const pt = planetScreenPoint(chart, idx, width, height);
+  // 行星點（r×0.70；本命或覆蓋層；選取金／逆行橘／一般藍，點內放簡稱）
+  ringPoints.forEach((p, idx) => {
+    const a = wheelAngle(p.longitude, chart.asc);
+    const pt = { x: cx + Math.cos(a) * r * 0.70, y: cy + Math.sin(a) * r * 0.70 };
     ctx.beginPath();
     ctx.arc(pt.x, pt.y, 12, 0, Math.PI * 2);
     ctx.fillStyle = planetColor(p, idx, selected);
@@ -3166,8 +3310,8 @@ function drawWheel(ctx, chart, opts = {}) {
     ctx.fillText(p.spec.shortName, pt.x, pt.y);
   });
 
-  // 上升標記（正左方）
-  ctx.fillStyle = WHEEL_COLORS.asc;
+  // 上升標記（正左方；黑灰模式下改亮色）
+  ctx.fillStyle = dark ? WHEEL_DARK_COLORS.asc : WHEEL_COLORS.asc;
   ctx.font = '10px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -3232,7 +3376,7 @@ const BASELINE = {
   },
 };
 
-const state = { natal: null, transit: null, prog: { method: 'today', momentMs: null, chart: null }, interpFont: 14, tarotLast: null, wheelSel: 0 };
+const state = { natal: null, transit: null, prog: { method: 'today', momentMs: null, chart: null }, interpFont: 14, tarotLast: null, wheelSel: 0, transitWheelSel: 0, progWheelSel: 0, celeb: { month: null, day: null, shown: 10 } };
 const $ = (sel) => document.querySelector(sel);
 
 function parseCivil(dateStr, timeStr) {
@@ -3298,15 +3442,28 @@ function renderNatal() {
   drawWheelNow();
 }
 
-// 本命星盤輪（v1.4.4；對應 MainActivity.kt:239-242、1893-1993 AstroWheelView）：
-// 依容器寬度配置正方形畫布（上限 420px、devicePixelRatio 縮放），把 state.natal 交給
-// wheel.js drawWheel 繪製；選取行星索引存 state.wheelSel，說明行同步更新。
-function drawWheelNow() {
-  const c = $('#b-wheel');
-  if (!c || !state.natal) return;
+// 星盤輪畫布共用設定（v1.4.4 本命；v1.7.0 流年／推運）：
+// 依容器寬度配置正方形畫布（上限 420px、devicePixelRatio 縮放），交給 wheel.js drawWheel 繪製，
+// 說明行寫入 selSel（selTextFn 延遲計算，chart 為 null 時不會被呼叫）。
+// 分頁隱藏（display:none，clientWidth 0）時先不畫，切回分頁時再畫。
+// v1.8.0 黑灰模式：目前主題讀取＋套用。build-single SHELL 的開場 script 已先於
+// 首繪把 localStorage 的主題寫進 <html data-theme>，此處只負責讀取與切換。
+const THEME_KEY = 'astrochart-theme';
+function currentTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+}
+function applyTheme(theme) {
+  if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* 儲存失敗不影響本次顯示 */ }
+}
+
+function drawWheelInto(canvasSel, chart, opts, selSel, selTextFn) {
+  const c = $(canvasSel);
+  if (!c || !chart) return;
   const wrap = c.parentElement;
   const avail = wrap ? wrap.clientWidth : 0;
-  if (!avail) return; // 分頁隱藏（display:none）時先不畫，切回時再畫
+  if (!avail) return;
   const cssW = Math.max(240, Math.min(avail, 420));
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const pxW = Math.round(cssW * dpr);
@@ -3316,14 +3473,47 @@ function drawWheelNow() {
   const ctx = c.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssW);
-  drawWheel(ctx, state.natal, {
-    width: cssW,
-    height: cssW,
-    selected: state.wheelSel,
-    aspectColors: ASPECT_COLORS,
-  });
-  const sel = $('#wheel-sel');
-  if (sel) sel.textContent = describePlanet(state.natal, state.wheelSel);
+  // v1.8.0：theme 統一注入（opts 展開在後，呼叫端仍可覆寫）
+  drawWheel(ctx, chart, { width: cssW, height: cssW, aspectColors: ASPECT_COLORS, theme: currentTheme(), ...opts });
+  const sel = $(selSel);
+  if (sel) sel.textContent = selTextFn ? selTextFn() : '';
+}
+
+// 本命星盤輪（v1.4.4；對應 MainActivity.kt:239-242、1893-1993 AstroWheelView）：
+// 把 state.natal 交給 drawWheel 繪製；選取行星索引存 state.wheelSel，說明行同步更新。
+function drawWheelNow() {
+  if (!state.natal) return;
+  drawWheelInto('#b-wheel', state.natal, { selected: state.wheelSel }, '#wheel-sel',
+    () => describePlanet(state.natal, state.wheelSel));
+}
+
+// 流年星盤輪（v1.7.0）：本命宮位框架＋行運 12 星覆蓋；相位線＝行運星 vs 本命星。
+// 行運盤本身沒有 cusps／asc／sidereal，框架一律借本命盤；說明行用行運星自己的宮位。
+function drawTransitWheel() {
+  if (!state.natal || !state.transit) return;
+  const t = state.transit;
+  drawWheelInto('#t-wheel', state.natal, {
+    selected: state.transitWheelSel,
+    overlay: {
+      points: t.points,
+      aspects: t.aspects.map((a) => ({ first: a.transit, second: a.natal, kind: a.type })),
+    },
+  }, '#t-wheel-sel',
+    () => describePlanet({ points: t.points, sidereal: state.natal.sidereal }, state.transitWheelSel));
+}
+
+// 推運星盤輪（v1.7.0）：本命宮位框架＋推運 12 星覆蓋；相位線＝推運星 vs 本命星。
+function drawProgWheel() {
+  if (!state.natal || !state.prog.chart) return;
+  const ch = state.prog.chart;
+  drawWheelInto('#p-wheel', state.natal, {
+    selected: state.progWheelSel,
+    overlay: {
+      points: ch.points,
+      aspects: ch.aspects.map((a) => ({ first: a.progressed, second: a.natal, kind: a.type })),
+    },
+  }, '#p-wheel-sel',
+    () => describePlanet({ points: ch.points, sidereal: state.natal.sidereal }, state.progWheelSel));
 }
 
 // 出生時刻位移（分鐘）：共用 #b-shift 按鈕與星盤輪拖曳（跨日由 Date 進位）。
@@ -3409,6 +3599,83 @@ function bindWheel() {
     if (wasMoved) recalcAll(); // 拖曳被系統中斷（例如來電）也要補齊其他分頁
   });
   window.addEventListener('resize', drawWheelNow);
+}
+
+// 流年／推運星盤輪事件（v1.7.0）：拖曳／點擊邏輯同本命輪，但拖曳調的是行運時刻／推運時刻。
+// cfg＝{ canvas, shift(增量分鐘，改輸入欄), drag(拖曳中每幀重算), settle(放手後補齊),
+//         pick()→命中用點集（借本命 ASC）, select(索引), draw() }。
+function bindOverlayWheel(cfg) {
+  const c = $(cfg.canvas);
+  if (!c) return;
+  let drag = null;
+  let raf = 0;
+  // 拖曳中每幀最多重算一次（WASM 計算＋面板重繪較重，避免 pointermove 洪水）
+  const schedule = () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      try { cfg.drag(); } catch (err) { showFatal(err); }
+    });
+  };
+  c.addEventListener('pointerdown', (ev) => {
+    drag = { x0: ev.clientX, y0: ev.clientY, applied: 0, moved: false };
+    try { c.setPointerCapture(ev.pointerId); } catch (err) { /* 舊瀏覽器不支援 pointer capture */ }
+    ev.preventDefault();
+  });
+  c.addEventListener('pointermove', (ev) => {
+    if (!drag) return;
+    const dx = ev.clientX - drag.x0;
+    const dy = ev.clientY - drag.y0;
+    if (!drag.moved && Math.hypot(dx, dy) > 12) drag.moved = true;
+    if (!drag.moved) return;
+    const minute = minutesForDx(dx);
+    const delta = minute - drag.applied;
+    if (delta !== 0) {
+      drag.applied = minute;
+      cfg.shift(delta); // 同步改輸入欄（跨日由 Date 進位）
+      schedule();
+    }
+    ev.preventDefault();
+  });
+  const finish = (ev) => {
+    if (!drag) return;
+    const wasMoved = drag.moved;
+    drag = null;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (wasMoved) {
+      try { cfg.settle(); } catch (err) { showFatal(err); } // 輸入欄已是最終值，放手後補齊重算
+      return;
+    }
+    const rect = c.getBoundingClientRect();
+    const idx = pickNearestPlanet(cfg.pick(), ev.clientX - rect.left, ev.clientY - rect.top, rect.width, rect.height);
+    if (idx >= 0) {
+      cfg.select(idx);
+      cfg.draw();
+    }
+  };
+  c.addEventListener('pointerup', finish);
+  c.addEventListener('pointercancel', () => {
+    const wasMoved = !!(drag && drag.moved);
+    drag = null;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (wasMoved) { try { cfg.settle(); } catch (err) { showFatal(err); } }
+  });
+  window.addEventListener('resize', cfg.draw);
+}
+
+// 行運時刻位移（分鐘）：拖曳流年星盤輪用；跨日由 Date 進位（與 shiftBirthInput 相同）。
+function shiftTransitInput(minutes) {
+  const c = parseCivil($('#t-date').value, $('#t-time').value);
+  const d = new Date(c.year, c.month - 1, c.day, c.hour, c.minute + Number(minutes));
+  $('#t-date').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
+    '-' + String(d.getDate()).padStart(2, '0');
+  $('#t-time').value = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+// 推運時刻位移（分鐘）：拖曳推運星盤輪用（以目前推運時刻為基準，setProgInput 回寫 #p-datetime）。
+function shiftProgInput(minutes) {
+  const base = state.prog.momentMs ?? Date.now();
+  setProgInput(base + Number(minutes) * 60_000);
 }
 
 // 相位矩陣（v1.4.0，對應 MainActivity.kt:904-916 buildAspectMatrix＋:1995-2031 AspectMatrixView）：
@@ -3523,6 +3790,7 @@ function renderTransit() {
         a.type.nameZh, a.orb, 'tr', i)).join('')
     : '<p class="sub">Orb 內無相位</p>';
   fillAspectInterps('#transit-aspects');
+  drawTransitWheel(); // v1.7.0：流年星盤輪（本命框架＋行運星覆蓋）
 }
 
 // 把interpStore／plainStore 的文字填進各相位列的解讀行（並套用目前解讀字級）。
@@ -3634,7 +3902,7 @@ function renderTracks(tl, tz) {
       for (const point of track.points) {
         const sign = signOf(point.longitude);
         const bg = 'rgba(' + SIGN_ELEMENT_COLORS[sign] + ',0.15)';
-        const style = 'background:' + bg + (point.retrograde ? ';color:#c0392b;font-weight:600' : '');
+        const style = 'background:' + bg + (point.retrograde ? ';color:var(--retro-fg);font-weight:600' : '');
         html += '<td style="' + style + '">' + SIGN_NAMES[sign] + '</td>';
       }
       for (let i = track.points.length; i < 12; i++) html += '<td></td>';
@@ -3804,6 +4072,7 @@ function renderProgression(chart, birthMs) {
         a.type.nameZh, a.orb, 'prog', i)).join('')
     : '<p class="sub">Orb 內無相位</p>';
   fillAspectInterps('#prog-aspects');
+  drawProgWheel(); // v1.7.0：推運星盤輪（本命框架＋推運星覆蓋）
 }
 
 function setProgMethod(method) {
@@ -3932,9 +4201,21 @@ function showCopyFallback(text) {
   ta.select();
 }
 
-// 名人查詢（celebrity.js）暫緩上線：Wikidata 端點不穩（2026-12-11 實測），
-// 模組與測試保留在 repo（js/ui/celebrity.js＋test-lookup.mjs），未組進單檔；
-// 端點穩定後再把 #tab-celebrity 分頁、lookupCelebrity 與事件接回即可。
+// 名人查詢（靜態內建清單，v1.7.0；celebrity.js）：日期→lookupBirthdayCelebrities→renderCelebrityResults。
+// 分頁狀態：state.celeb.shown 點「顯示其他 10 人」累加（事件委派見 start() 接線段）。
+function loadCelebrity() {
+  const v = $('#cel-date').value;
+  if (!v) return;
+  const [, m, d] = v.split('-').map(Number);
+  state.celeb = { month: m, day: d, shown: CELEBRITY_PAGE_SIZE };
+  renderCelebrity();
+}
+
+function renderCelebrity() {
+  const list = lookupBirthdayCelebrities(state.celeb.month, state.celeb.day);
+  $('#celebrity-result').innerHTML =
+    renderCelebrityResults(list, state.celeb.month, state.celeb.day, state.celeb.shown);
+}
 
 // YouTube（階段④尾巴）：讀網址 → youtubeVideoId 認影片編號 → iframe 嵌入＋「新視窗開啟」備援。
 // 無編號（頻道頁／首頁／只帶 ?si=）時不嵌 iframe（會被 YouTube 拒絕連線），改顯示提示。
@@ -3975,9 +4256,13 @@ function switchTab(name) {
   $('#tab-bazi').classList.toggle('hidden', name !== 'bazi');
   $('#tab-tarot').classList.toggle('hidden', name !== 'tarot');
   $('#tab-video').classList.toggle('hidden', name !== 'video');
+  // 名人查詢分頁 v1.7.0 暫緩（HTML 未含 #tab-celebrity）；元素存在才切換，保留日後上線彈性。
+  const tabCel = $('#tab-celebrity');
+  if (tabCel) tabCel.classList.toggle('hidden', name !== 'celebrity');
   // 時間軸首次進入時才計算（避免拖慢啟動）；快取命中時同步繪製，幾乎無感。
-  if (name === 'transit') renderTimeline();
-  if (name === 'natal') drawWheelNow(); // 分頁切回時重配畫布尺寸（v1.4.4 星盤輪）
+  if (name === 'transit') { renderTimeline(); drawTransitWheel(); }
+  if (name === 'prog') drawProgWheel();
+  if (name === 'natal') drawWheelNow(); // 分頁切回時重配畫布尺寸（v1.4.4 星盤輪；v1.7.0 流年／推運輪同步）
 }
 
 function applyFont() {
@@ -4047,6 +4332,8 @@ const App = {
     const now = epochMsToCivil(Date.now(), 'Asia/Taipei');
     $('#t-date').value = now.year + '-' + String(now.month).padStart(2, '0') + '-' + String(now.day).padStart(2, '0');
     $('#t-time').value = String(now.hour).padStart(2, '0') + ':' + String(now.minute).padStart(2, '0');
+    // 名人查詢預設跟隨出生日期（使用者可改；只取月／日）。v1.7.0 暫緩：HTML 未含名人分頁時略過。
+    if ($('#cel-date')) $('#cel-date').value = $('#b-date').value;
     // 事件
     $('#btn-recalc').addEventListener('click', recalcAll);
     $('#btn-transit').addEventListener('click', () => {
@@ -4083,6 +4370,20 @@ const App = {
       state.interpFont = Math.max(12, state.interpFont - 2);
       applyFont();
     });
+    // v1.8.0 黑灰模式：切換鈕（持久化到 localStorage；切換後重繪三個星盤輪，
+    // 隱藏分頁的畫布 clientWidth 為 0 會自動跳過，切回分頁時再畫）
+    const themeBtn = $('#btn-theme');
+    const syncThemeBtn = () => {
+      themeBtn.textContent = currentTheme() === 'dark' ? '☀️ 淺色介面' : '🌙 黑灰介面';
+    };
+    syncThemeBtn();
+    themeBtn.addEventListener('click', () => {
+      applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
+      syncThemeBtn();
+      drawWheelNow();
+      drawTransitWheel();
+      drawProgWheel();
+    });
     // 本命盤時刻移動（v1.4.2；v1.5.0 加 ±1 日／±1 月）：委派處理，直接改出生日期／時間後整頁重算
     $('#b-shift').addEventListener('click', (ev) => {
       const btn = ev.target.closest('button');
@@ -4098,6 +4399,26 @@ const App = {
     // 拖曳期間只重算本命盤（輪盤即時跟手），放手後 recalcAll 補齊流年／推運／八字；
     // 沒拖動（位移 ≤12px）視為點選：命中最接近的行星並更新說明行。
     bindWheel();
+    // 流年／推運星盤輪（v1.7.0）：拖曳＝微調行運時刻／推運時刻（4px＝1 分鐘）；
+    // 拖曳中只重算該分頁，放手後流年補齊時間軸；點擊選取行星顯示說明行。
+    bindOverlayWheel({
+      canvas: '#t-wheel',
+      shift: shiftTransitInput,
+      drag: recalcTransit,
+      settle: () => { recalcTransit(); renderTimeline(); },
+      pick: () => state.transit ? { points: state.transit.points, asc: state.natal.asc } : { points: [], asc: 0 },
+      select: (idx) => { state.transitWheelSel = idx; },
+      draw: drawTransitWheel,
+    });
+    bindOverlayWheel({
+      canvas: '#p-wheel',
+      shift: shiftProgInput,
+      drag: recalcProgression,
+      settle: recalcProgression,
+      pick: () => state.prog.chart ? { points: state.prog.chart.points, asc: state.natal.asc } : { points: [], asc: 0 },
+      select: (idx) => { state.progWheelSel = idx; },
+      draw: drawProgWheel,
+    });
     // 八字選擇器（階段③）：點擊流年／流月／流日／流時膠囊 → 釘選重算（calculateFortunes options）
     $('#bazi-fortune').addEventListener('click', (ev) => {
       const pill = ev.target.closest('.pill[data-year], .pill[data-month], .pill[data-day], .pill[data-hour]');
@@ -4134,6 +4455,16 @@ const App = {
     // YouTube（階段④尾巴）：載入鈕＋輸入框 Enter 同效果
     $('#btn-yt-load').addEventListener('click', loadYoutube);
     $('#yt-url').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') loadYoutube(); });
+    // 名人查詢（靜態內建清單，v1.7.0 暫緩：HTML 未含名人分頁時略過接線）
+    if ($('#btn-cel-lookup')) {
+      $('#btn-cel-lookup').addEventListener('click', loadCelebrity);
+      $('#cel-date').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') loadCelebrity(); });
+      $('#celebrity-result').addEventListener('click', (ev) => {
+        if (!ev.target.closest('#celeb-more')) return;
+        state.celeb.shown += CELEBRITY_PAGE_SIZE;
+        renderCelebrity();
+      });
+    }
     // 地區快選（§7-3）：一次帶入經緯度與時區後重算
     $('#b-loc').innerHTML = '<option value="">自訂</option>' + LOCATIONS.map((l) =>
       '<option value="' + l.name + '"' + (l.name === '台北' ? ' selected' : '') + '>' + l.name + '</option>').join('');

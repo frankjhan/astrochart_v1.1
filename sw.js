@@ -1,5 +1,5 @@
 // sw.js — AstroChart PWA Service Worker（build-pwa.mjs 產出，勿直接修改）
-const CACHE = 'astrochart-v1.6.1';
+const CACHE = 'astrochart-v1.8.0';
 const PRECACHE = ['./', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
