@@ -195,11 +195,18 @@ tr:last-child td { border-bottom: none; }
 .element-counts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .ec { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
 .qy { font-size: 13px; color: var(--muted); margin: 6px 0; }
+/* v1.8.5：大運／流年 vs 本命四柱沖合刑害分析（起運上方） */
+.gz-interact { margin: 6px 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--input-bg); }
+.gxi-row { font-size: 13px; margin: 3px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.gz-interact .pill-title { min-width: 32px; }
+.gxi-none { color: var(--muted); }
 .pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
 .pill-title { font-size: 12px; color: var(--muted); min-width: 32px; }
 .pill { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 13px; background: var(--input-bg); white-space: nowrap; cursor: pointer; }
 .pill.sel { border-color: var(--accent); color: var(--accent); font-weight: 600; background: var(--tint); }
 .pill .tg { color: var(--muted); font-size: 11px; margin-left: 2px; } /* v1.4.4：膠囊內十神 */
+.pill .tg.kong { border: 1px solid var(--muted); border-radius: 999px; padding: 0 4px; margin-left: 3px; } /* v1.8.9：空亡徽章（地支逢本命空亡） */
+.pill .yr { color: var(--muted); font-size: 11px; margin-left: 4px; } /* v1.8.10：大運西元起運年（ages 後小字） */
 .sel-line { font-size: 13px; margin: 4px 0; }
 /* ---- 階段④ 塔羅 ---- */
 .tarot-head { font-weight: 600; margin: 8px 0; }
@@ -349,8 +356,8 @@ tr:last-child td { border-bottom: none; }
 </head>
 <body>
 <header>
-  <h1>AstroChart 星盤<span class="ver">v1.8.4</span></h1>
-  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.8.4（2026-12-12）</div>
+  <h1>AstroChart 星盤<span class="ver">v1.8.10</span></h1>
+  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.8.10（2026-12-13）</div>
 </header>
 <section class="form">
   <div class="row">
@@ -2090,6 +2097,7 @@ function findAdjacentJie(birth, zone, forward) {
  * @returns BaziFortunes：{ forward, startDate, reference, selectedSolarYear,
  *   selectedMonthIndex, selectedMonthStart, selectedDate, major, years, months, days, hours }
  *   各 LuckPillar：{ label, pillar, selected, date }（date 為 { year, month, day } 或 null）
+ *   v1.8.10：大運另帶 startYear（該步起運的西元年份，＝startDate 年＋10×步序）
  */
 function calculateFortunes(chart, zone, isMale, reference, ziHourChangesDay, options = {}) {
   const requestedSolarYear = options.solarYear ?? null;
@@ -2127,6 +2135,7 @@ function calculateFortunes(chart, zone, isMale, reference, ziHourChangesDay, opt
       pillar: pillarForCycleIndex(natalMonthCycleIndex + direction * cycle, chart.dayMaster),
       selected: active,
       date: null,
+      startYear: start.year, // v1.8.10：使用者要求大運標示西元起運年
     });
   }
 
@@ -2269,6 +2278,125 @@ const BRANCH_ELEMENT = {
   午: 'FIRE', 未: 'EARTH', 申: 'METAL', 酉: 'METAL', 戌: 'EARTH', 亥: 'WATER',
 };
 
+// v1.8.9：干支字形順序（用於空亡的旬計算）
+const STEM_GLYPH_ORDER = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+const BRANCH_GLYPH_ORDER = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+
+// ---- v1.8.5：大運／流年 vs 本命四柱的沖合刑害關係表（本地字形對應，比照 STEM_ELEMENT 模式）----
+const BRANCH_CHONG = {
+  子: '午', 丑: '未', 寅: '申', 卯: '酉', 辰: '戌', 巳: '亥',
+  午: '子', 未: '丑', 申: '寅', 酉: '卯', 戌: '辰', 亥: '巳',
+};
+const BRANCH_LIUHE = {
+  子: '丑', 丑: '子', 寅: '亥', 卯: '戌', 辰: '酉', 巳: '申',
+  午: '未', 未: '午', 申: '巳', 酉: '辰', 戌: '卯', 亥: '寅',
+};
+const BRANCH_HAI = {
+  子: '未', 未: '子', 丑: '午', 午: '丑', 寅: '巳', 巳: '寅',
+  卯: '辰', 辰: '卯', 申: '亥', 亥: '申', 酉: '戌', 戌: '酉',
+};
+const SANXING_GROUPS = [['寅', '巳', '申'], ['丑', '戌', '未']]; // 三支齊＝三刑
+const ZIXING = ['辰', '午', '酉', '亥']; // 自刑（同字再見）
+const SANHE_GROUPS = [['申', '子', '辰'], ['亥', '卯', '未'], ['寅', '午', '戌'], ['巳', '酉', '丑']];
+const SANHUI_GROUPS = [['寅', '卯', '辰'], ['巳', '午', '未'], ['申', '酉', '戌'], ['亥', '子', '丑']];
+const STEM_WUHE = { 甲: '己', 己: '甲', 乙: '庚', 庚: '乙', 丙: '辛', 辛: '丙', 丁: '壬', 壬: '丁', 戊: '癸', 癸: '戊' };
+const STEM_CHONG = { 甲: '庚', 庚: '甲', 乙: '辛', 辛: '乙', 丙: '壬', 壬: '丙', 丁: '癸', 癸: '丁' }; // 天干四沖
+const POS_NAMES = ['年', '月', '日', '時'];
+const KIND_ORDER = { 沖: 0, 合: 1, 刑: 2, 害: 3 };
+
+// 單顆干支（大運或流年）對本命四柱的全部互動；回傳依 沖→合→刑→害 排序的
+// { kind, text, where[] }，同關係多柱時以 where 合併（例如「子午沖×3」）。
+function analyzeGzInteractions(sel, pillars) {
+  const sg = sel.stem.glyph;
+  const bg = sel.branch.glyph;
+  const found = [];
+  const push = (kind, text, where) => {
+    const hit = found.find((x) => x.kind === kind && x.text === text);
+    if (hit) { if (!hit.where.includes(where)) hit.where.push(where); }
+    else found.push({ kind, text, where: [where] });
+  };
+  pillars.forEach((p, i) => {
+    const ng = p.stem.glyph;
+    const nb = p.branch.glyph;
+    const pos = POS_NAMES[i];
+    if (STEM_CHONG[sg] === ng) push('沖', `${sg}${ng}沖`, pos + '干');
+    if (STEM_WUHE[sg] === ng) push('合', `${sg}${ng}合`, pos + '干');
+    if (BRANCH_CHONG[bg] === nb) push('沖', `${bg}${nb}沖`, pos + '支');
+    if (BRANCH_LIUHE[bg] === nb) push('合', `${bg}${nb}合`, pos + '支');
+    if (BRANCH_HAI[bg] === nb) push('害', `${bg}${nb}害`, pos + '支');
+    if ((bg === '子' && nb === '卯') || (bg === '卯' && nb === '子')) push('刑', '子卯刑', pos + '支');
+    if (ZIXING.includes(bg) && nb === bg) push('刑', `${bg}${bg}自刑`, pos + '支');
+  });
+  // 三刑：所選支所在三刑局，本命地支湊齊另外兩支＝全見
+  const natalBranches = pillars.map((p) => p.branch.glyph);
+  for (const group of SANXING_GROUPS) {
+    if (!group.includes(bg)) continue;
+    const others = group.filter((g) => g !== bg);
+    if (others.every((o) => natalBranches.includes(o))) {
+      const where = pillars
+        .map((p, i) => (group.includes(p.branch.glyph) ? POS_NAMES[i] + '支' : null))
+        .filter(Boolean).join('・');
+      push('刑', `${group.join('')}三刑`, where);
+    }
+  }
+  // 三合／三會：本命地支湊齊局內另外兩支＝全合；僅一支＝半合／半會
+  for (const [groups, fullLabel, halfLabel] of [
+    [SANHE_GROUPS, '三合', '半合'], [SANHUI_GROUPS, '三會', '半會'],
+  ]) {
+    for (const group of groups) {
+      if (!group.includes(bg)) continue;
+      const others = group.filter((g) => g !== bg);
+      const hits = others.filter((o) => natalBranches.includes(o));
+      if (hits.length === 2) {
+        const where = pillars
+          .map((p, i) => (group.includes(p.branch.glyph) ? POS_NAMES[i] + '支' : null))
+          .filter(Boolean).join('・');
+        push('合', `${group.join('')}${fullLabel}`, where);
+      } else if (hits.length === 1) {
+        const pair = group.filter((g) => g === bg || natalBranches.includes(g));
+        const where = pillars
+          .map((p, i) => (pair.includes(p.branch.glyph) ? POS_NAMES[i] + '支' : null))
+          .filter(Boolean).join('・');
+        push('合', `${pair.join('')}${halfLabel}`, where);
+      }
+    }
+  }
+  found.sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
+  return found;
+}
+
+// 分析列：標題＋所選干支（五行著色）＋關係清單（同關係多柱合併顯示 ×N）
+// v1.8.6：關係文字內的干支字也逐字五行著色（例如「子午沖」的子、午）
+function colorGzText(text) {
+  let out = '';
+  for (const ch of text) {
+    const el = STEM_ELEMENT[ch] || BRANCH_ELEMENT[ch];
+    out += el
+      ? `<span class="gz" style="color:${ELEMENT_COLORS[el]}">${ch}</span>`
+      : ch;
+  }
+  return out;
+}
+
+function gziRowHtml(title, sel, pillars) {
+  const gz = stemHtml(sel.stem) + branchHtml(sel.branch);
+  const items = analyzeGzInteractions(sel, pillars);
+  const detail = items.length
+    ? items.map((it) => {
+      const t = colorGzText(it.text);
+      return it.where.length > 1
+        ? `${t}×${it.where.length}（${it.where.join('・')}）`
+        : `${t}（${it.where[0]}）`;
+    }).join('　')
+    : '<span class="gxi-none">無沖合刑害</span>';
+  // v1.8.7：整段關係文字包進單一 span——.gxi-row 是 flex＋gap，著色後的干支 span
+  // 若各自成為 flex 子元素會被插入 6px 間距（「午 子 沖」）；包成一項還原行內相貼
+  // v1.8.8：使用者回報「大運 辛 卯」仍有空格——行首干支（stemHtml＋branchHtml 兩個
+  // 獨立 .gz span，直接是 flex 子元素）一併包進單一 .gxi-gz；冒號移進行首容器，
+  // 避免窄螢幕換行時冒號被留在關係文字列的行首
+  return `<div class="gxi-row"><span class="pill-title">${title}</span><span class="gxi-gz">${gz}：</span><span class="gxi-detail">${detail}</span></div>`;
+}
+
 function stemHtml(stem) {
   const el = STEM_ELEMENT[stem.glyph] || 'EARTH';
   return `<span class="gz" style="color:${ELEMENT_COLORS[el]}">${stem.glyph}</span>`;
@@ -2277,6 +2405,21 @@ function stemHtml(stem) {
 function branchHtml(branch) {
   const el = BRANCH_ELEMENT[branch.glyph] || 'EARTH';
   return `<span class="gz" style="color:${ELEMENT_COLORS[el]}">${branch.glyph}</span>`;
+}
+
+// v1.8.9：空亡——以日柱所在之旬判定。六十甲子分六旬（甲子、甲戌、甲申、甲午、
+// 甲辰、甲寅），每旬天干由甲排到癸共十位，該旬未見到的兩個地支即「空亡」。
+// 例：戊午日屬甲寅旬（甲寅～癸亥），未見子、丑 → 空亡子丑。
+// 回傳兩個空亡地支字形 [支1, 支2]。
+function xunKongGz(stemGlyph, branchGlyph) {
+  const s = STEM_GLYPH_ORDER.indexOf(stemGlyph);
+  const b = BRANCH_GLYPH_ORDER.indexOf(branchGlyph);
+  // 旬首（甲）的地支索引：旬內天干自甲起，故干進 s 步、支亦進 s 步 → 支＝旬首支＋s
+  const xunHead = (((b - s) % 12) + 12) % 12;
+  return [
+    BRANCH_GLYPH_ORDER[(xunHead + 10) % 12],
+    BRANCH_GLYPH_ORDER[(xunHead + 11) % 12],
+  ];
 }
 
 // 膠囊內容：天干（依五行著色）＋天干十神＋地支＋地支十神（首藏干）
@@ -2318,7 +2461,9 @@ function renderBaziChart(chart) {
   html += '</tr></tbody></table>';
 
   const dmEl = STEM_ELEMENT[chart.dayMaster.glyph] || 'EARTH';
-  html += `<p class="daymaster">日主：<b style="color:${ELEMENT_COLORS[dmEl]}">${chart.dayMaster.glyph}</b></p>`;
+  // v1.8.9：日主後面顯示空亡（以日柱所在旬判定，兩地支逐字五行著色）
+  const dayVoid = xunKongGz(chart.pillars[2].stem.glyph, chart.pillars[2].branch.glyph);
+  html += `<p class="daymaster">日主：<b style="color:${ELEMENT_COLORS[dmEl]}">${chart.dayMaster.glyph}</b>　空亡：${colorGzText(dayVoid.join(''))}</p>`;
 
   html += '<div class="element-counts">';
   for (const el of ELEMENT_ORDER) {
@@ -2333,21 +2478,46 @@ function pad2(v) {
   return String(v).padStart(2, '0');
 }
 
-// 運勢推移摘要：起運日期、大運十步、所選年流月、所選日／時
-function renderFortuneSummary(f) {
+// 運勢推移摘要：沖合刑害分析（v1.8.5，需傳本命盤）、起運日期、大運十步、所選年流月、所選日／時
+function renderFortuneSummary(f, natal) {
   const s = f.startDate;
-  let html = `<p class="qy">起運：${s.year}-${pad2(s.month)}-${pad2(s.day)} ${pad2(s.hour)}:${pad2(s.minute)}（${f.forward ? '順行' : '逆行'}）</p>`;
+  let html = '';
+  // v1.8.9：本命日柱空亡地支集合——大運／流年膠囊的地支若在其中即「逢空」，
+  // 加掛「空」徽章（未傳本命盤時向後相容：不標記）
+  const voidSet = natal && natal.pillars && natal.pillars.length === 4
+    ? new Set(xunKongGz(natal.pillars[2].stem.glyph, natal.pillars[2].branch.glyph))
+    : null;
+
+  // v1.8.5：釘選的大運＋流年 vs 本命四柱的沖合刑害分析，放在「起運：」上面
+  if (natal && natal.pillars && natal.pillars.length === 4) {
+    const selMajor = f.major.find((m) => m.selected);
+    const selYear = f.years.find((y) => y.selected);
+    if (selMajor || selYear) {
+      html += '<div class="gz-interact">';
+      if (selMajor) html += gziRowHtml('大運', selMajor.pillar, natal.pillars);
+      if (selYear) html += gziRowHtml('流年', selYear.pillar, natal.pillars);
+      html += '</div>';
+    }
+  }
+
+  html += `<p class="qy">起運：${s.year}-${pad2(s.month)}-${pad2(s.day)} ${pad2(s.hour)}:${pad2(s.minute)}（${f.forward ? '順行' : '逆行'}）</p>`;
 
   html += '<div class="pill-row"><span class="pill-title">大運</span>';
   for (const m of f.major) {
-    html += `<span class="pill${m.selected ? ' sel' : ''}">${m.label} ${pillFortune(m.pillar)}</span>`;
+    // v1.8.9：地支逢本命空亡 → 掛「空」徽章
+    const kong = voidSet !== null && voidSet.has(m.pillar.branch.glyph);
+    // v1.8.10：歲數後補西元起運年（使用者回報看不出幾年起運）；.yr 不佔 .tg 數
+    const yr = m.startYear ? `<span class="yr">${m.startYear}年起</span>` : '';
+    html += `<span class="pill${m.selected ? ' sel' : ''}">${m.label}${yr} ${pillFortune(m.pillar)}${kong ? '<span class="tg kong">空</span>' : ''}</span>`;
   }
   html += '</div>';
 
   // 流年（階段③互動）：41 年全數渲染為膠囊，data-year 供 app.js 事件委派；v1.4.4 補上干支＋十神
   html += '<div class="pill-row"><span class="pill-title">流年</span>';
   for (const y of f.years) {
-    html += `<span class="pill${y.selected ? ' sel' : ''}" data-year="${y.label.replace('年', '')}">${y.label} ${pillFortune(y.pillar)}</span>`;
+    // v1.8.9：地支逢本命空亡 → 掛「空」徽章
+    const kong = voidSet !== null && voidSet.has(y.pillar.branch.glyph);
+    html += `<span class="pill${y.selected ? ' sel' : ''}" data-year="${y.label.replace('年', '')}">${y.label} ${pillFortune(y.pillar)}${kong ? '<span class="tg kong">空</span>' : ''}</span>`;
   }
   html += '</div>';
 
@@ -4081,7 +4251,7 @@ function recalcBazi() {
       date: state.baziSel.date ?? undefined,
       hour: state.baziSel.hour ?? undefined,
     });
-    $('#bazi-fortune').innerHTML = renderFortuneSummary(f);
+    $('#bazi-fortune').innerHTML = renderFortuneSummary(f, chart); // v1.8.5：傳本命盤做大運／流年沖合刑害分析
   } catch (err) {
     $('#bazi-chart').innerHTML = '<p class="sub">八字計算失敗：' + ((err && err.message) || err) + '</p>';
     showFatal(err);
