@@ -268,7 +268,7 @@ tr:last-child td { border-bottom: none; }
 .tl-month { font-weight: 600; font-size: 14px; margin: 12px 0 2px; padding-left: 8px; border-left: 3px solid var(--accent); }
 .tl-month:first-child { margin-top: 2px; }
 .tl-ev { flex: 1; min-width: 0; }
-.tl-exit { color: var(--muted); font-size: 12px; white-space: nowrap; } /* v1.4.4：入相列的出相時刻＋經歷天數 */
+.tl-exit { display: block; margin: -4px 0 6px 18px; color: var(--muted); font-size: 12px; } /* v1.5.1：出相獨立一行，避免手機擠壓行運文字 */
 .tl-note { margin: 8px 0 0; }
 
 /* ---- v1.4.4 星盤輪／本命行星並排：窄螢幕上下堆疊，寬螢幕左輪右表 ---- */
@@ -308,8 +308,8 @@ tr:last-child td { border-bottom: none; }
 </head>
 <body>
 <header>
-  <h1>AstroChart 星盤<span class="ver">v1.5.0</span></h1>
-  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.5.0（2026-12-12）</div>
+  <h1>AstroChart 星盤<span class="ver">v1.6.0</span></h1>
+  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.6.0（2026-12-12）</div>
 </header>
 <section class="form">
   <div class="row">
@@ -413,6 +413,7 @@ tr:last-child td { border-bottom: none; }
     </div>
     <div class="sub" id="prog-info" style="margin-bottom:8px"></div>
     <details class="card"><summary>推運行星（12 顆，含凱龍、北交）</summary><div class="panel" id="prog-points"></div></details>
+    <details class="card"><summary>推運相位矩陣（列＝本命星、欄＝推運星）</summary><div class="panel" id="prog-matrix"></div></details>
     <details class="card"><summary>推運相位（推運星 vs 本命星）</summary><div class="panel" id="prog-aspects"></div></details>
   </section>
   <section id="tab-bazi" class="hidden">
@@ -3454,6 +3455,48 @@ function colName(n, i) {
   return p ? p.spec.fullName : '';
 }
 
+// 推運相位矩陣（v1.6.0，使用者要求）：列＝本命 10 星、欄＝推運 12 星（含凱龍、北交），
+// 與本命矩陣不同處在於兩軸是不同星體，故不做下三角留白；有相位者顯示符號、顏色依相位類型。
+function renderProgMatrix(chart) {
+  if (!chart || !state.natal) return;
+  const orb = Number($('#b-orb').value);
+  const legend = '△三分　□四分　⚹六分　☍對分　☌合相' +
+    (Number.isFinite(orb) ? '　· Orb ' + orb.toFixed(1) + '°' : '');
+  const natIdx = new Map(state.natal.points.map((p, i) => [p.spec.body, i]));
+  const proIdx = new Map(chart.points.map((p, i) => [p.spec.body, i]));
+  const cellOf = new Map();
+  for (const a of chart.aspects) {
+    const ri = natIdx.get(a.natal.spec.body);
+    const ci = proIdx.get(a.progressed.spec.body);
+    if (ri === undefined || ci === undefined) continue;
+    cellOf.set(ri + ':' + ci, a);
+  }
+  let html = '<div class="sub" style="margin-bottom:6px">列＝本命星　欄＝推運星　｜　' +
+    legend + '</div>' +
+    '<div class="matrix-scroll"><table class="matrix-table"><tr><th></th>';
+  for (const p of chart.points) html += '<th>' + p.spec.shortName + '</th>';
+  html += '</tr>';
+  state.natal.points.forEach((np, ri) => {
+    html += '<tr><th class="matrix-rowhead">' + np.spec.shortName + '</th>';
+    for (let ci = 0; ci < chart.points.length; ci++) {
+      const a = cellOf.get(ri + ':' + ci);
+      if (a) {
+        const sym = ASPECT_SYMBOLS[a.type.nameZh] || '·';
+        const color = ASPECT_COLORS[a.type.nameZh] || '#999';
+        const title = '推運' + chart.points[ci].spec.fullName + ' ' + a.type.nameZh +
+          ' 本命' + np.spec.fullName + '　Orb ' + a.orb.toFixed(1) + '°';
+        html += '<td><span class="matrix-sym" style="color:' + color + '" title="' + title +
+          '">' + sym + '</span></td>';
+      } else {
+        html += '<td></td>';
+      }
+    }
+    html += '</tr>';
+  });
+  html += '</table></div>';
+  $('#prog-matrix').innerHTML = html;
+}
+
 // 收合解讀文字庫（group→文字陣列）：渲染時填入，委派處理器依 data-group／data-i 取回。
 // 避免把長解讀文字塞進 HTML 屬性（引號跳脫風險）。v1.4.4：plainStore 為對應的白話版文字庫。
 state.interpStore = { tr: [], prog: [], tl: [] };
@@ -3633,19 +3676,21 @@ function renderTlEvents(tz) {
     }
     const color = ASPECT_COLORS[ev.type.nameZh] || '#999';
     // v1.4.4：入相時間後附加相時刻與經歷天數（出相＝離開相位 orb；引擎找不到則不顯示）
+    // v1.5.1：出相資訊改為獨立一行（使用者手機實測：放在同一列會把行運文字擠得很窄）
     let exitHtml = '';
     if (ev.exitMs) {
       const days = Math.max(1, Math.round((ev.exitMs - ev.instantMs) / 86400000));
-      exitHtml = '<span class="tl-exit">　出相' + fmt.format(ev.exitMs) +
-        '　經歷 ' + days + ' 天</span>';
+      exitHtml = '<div class="tl-exit">出相' + fmt.format(ev.exitMs) +
+        '　經歷 ' + days + ' 天</div>';
     }
     html += '<div class="aspect-block" data-group="tl" data-i="' + i + '">' +
       '<div class="aspect"><span class="dot" style="background:' + color + '"></span>' +
       '<span class="tl-ev" style="color:' + color + '">' + fmt.format(ev.instantMs) +
       '　行運' + ev.transit.shortName + ' ' + ev.type.nameZh + ' 本命' + ev.natal.spec.shortName +
-      (ev.retrograde ? '　R' : '') + '</span>' + exitHtml +
+      (ev.retrograde ? '　R' : '') + '</span>' +
       '<button class="aspect-toggle" type="button">展開</button>' +
       '<button class="aspect-plain-toggle" type="button">白話</button></div>' +
+      exitHtml +
       '<div class="aspect-interp"></div></div>';
   });
   $('#tl-events').innerHTML = html;
@@ -3746,6 +3791,7 @@ function renderProgression(chart, birthMs) {
   $('#prog-points').innerHTML = chart.points.length
     ? planetTable(chart.points)
     : '<p class="sub">此時間點無法取得推運星位。</p>';
+  renderProgMatrix(chart); // v1.6.0：列＝本命星、欄＝推運星的推運相位矩陣
   // 推運相位＋收合式解讀（Android 推運面板未列相位，此處比照流年相位加收合解讀）
   const subject = PROG_SUBJECTS[chart.method] || '推運';
   state.interpStore.prog = chart.aspects.map((a) => interpretProgressed(a, subject));
