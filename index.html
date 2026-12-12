@@ -309,19 +309,19 @@ tr:last-child td { border-bottom: none; }
   .natal-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 }
 
-/* ---- v1.4.4 本命星盤輪（Canvas；touch-action:none 讓拖曳不被頁面捲動搶走）；v1.7.0 流年／推運輪共用 ---- */
+/* ---- v1.4.4 本命星盤輪（Canvas；touch-action:none 讓拖曳不被頁面捲動搶走）；v1.7.0 流年／推運輪共用版面；v1.8.1 流年／推運輪不再拖曳調時（改點選手勢、保留頁面捲動） ---- */
 #b-wheel, #t-wheel, #p-wheel {
   display: block;
   margin: 2px auto 4px;
   width: 100%;
   max-width: 420px;
   height: auto;
-  touch-action: none;
-  cursor: grab;
   background: var(--card);
   border-radius: 8px;
 }
-#b-wheel:active, #t-wheel:active, #p-wheel:active { cursor: grabbing; }
+#b-wheel { touch-action: none; cursor: grab; }
+#b-wheel:active { cursor: grabbing; }
+#t-wheel, #p-wheel { cursor: pointer; }
 .wheel-sel { font-size: 13px; color: var(--fg); min-height: 20px; margin-top: 2px; }
 
 /* ---- v1.4.4 本命四角併入本命行星表（10 顆在上、ASC／MC 在下方，宮位欄為「—」） ---- */
@@ -349,8 +349,8 @@ tr:last-child td { border-bottom: none; }
 </head>
 <body>
 <header>
-  <h1>AstroChart 星盤<span class="ver">v1.8.0</span></h1>
-  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.8.0（2026-12-12）</div>
+  <h1>AstroChart 星盤<span class="ver">v1.8.4</span></h1>
+  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.8.4（2026-12-12）</div>
 </header>
 <section class="form">
   <div class="row">
@@ -378,16 +378,17 @@ tr:last-child td { border-bottom: none; }
   </div>
   <div class="row" id="b-shift">
     <span class="field-label">時刻移動</span>
-    <button class="ghost" data-shift-month="-1" type="button">－1月</button>
-    <button class="ghost" data-shift-day="-1" type="button">－1日</button>
-    <button class="ghost" data-shift="-60" type="button">－1時</button>
-    <button class="ghost" data-shift="-10" type="button">－10分</button>
     <button class="ghost" data-shift="-1" type="button">－1分</button>
     <button class="ghost" data-shift="1" type="button">＋1分</button>
+    <button class="ghost" data-shift="-10" type="button">－10分</button>
     <button class="ghost" data-shift="10" type="button">＋10分</button>
+    <button class="ghost" data-shift="-60" type="button">－1時</button>
     <button class="ghost" data-shift="60" type="button">＋1時</button>
+    <button class="ghost" data-shift-day="-1" type="button">－1日</button>
     <button class="ghost" data-shift-day="1" type="button">＋1日</button>
+    <button class="ghost" data-shift-month="-1" type="button">－1月</button>
     <button class="ghost" data-shift-month="1" type="button">＋1月</button>
+    <span class="sub">西洋流年的行運時刻會同步連動（v1.8.2）</span>
   </div>
 </section>
 <nav class="tabs">
@@ -422,7 +423,7 @@ tr:last-child td { border-bottom: none; }
     <div class="sub" id="transit-info"></div>
     <details class="card" open><summary>流年星盤輪（本命宮位框架＋行運星）</summary><div class="panel">
       <canvas id="t-wheel" width="360" height="360" aria-label="流年星盤輪"></canvas>
-      <div class="sub">左右拖曳微調行運時間（4px＝1 分鐘）；點行星看詳細位置。</div>
+      <div class="sub">點行星看詳細位置；行運時間請用上方日期／時間欄調整。</div>
       <div class="wheel-sel" id="t-wheel-sel"></div>
     </div></details>
     <details class="card"><summary>行運行星（12 顆，含凱龍、北交）</summary><div class="panel" id="transit-points"></div></details>
@@ -451,17 +452,17 @@ tr:last-child td { border-bottom: none; }
     </div>
     <div class="row" id="p-shift">
       <span class="field-label">時刻移動</span>
-      <button class="ghost" data-shift="-1440" type="button">－1日</button>
-      <button class="ghost" data-shift="-60" type="button">－1時</button>
       <button class="ghost" data-shift="-10" type="button">－10分</button>
       <button class="ghost" data-shift="10" type="button">＋10分</button>
+      <button class="ghost" data-shift="-60" type="button">－1時</button>
       <button class="ghost" data-shift="60" type="button">＋1時</button>
+      <button class="ghost" data-shift="-1440" type="button">－1日</button>
       <button class="ghost" data-shift="1440" type="button">＋1日</button>
     </div>
     <div class="sub" id="prog-info" style="margin-bottom:8px"></div>
     <details class="card" open><summary>推運星盤輪（本命宮位框架＋推運星）</summary><div class="panel">
       <canvas id="p-wheel" width="360" height="360" aria-label="推運星盤輪"></canvas>
-      <div class="sub">左右拖曳微調推運時刻（4px＝1 分鐘）；點行星看詳細位置。</div>
+      <div class="sub">點行星看詳細位置；推運時刻請用上方日期時間欄調整。</div>
       <div class="wheel-sel" id="p-wheel-sel"></div>
     </div></details>
     <details class="card"><summary>推運行星（12 顆，含凱龍、北交）</summary><div class="panel" id="prog-points"></div></details>
@@ -2262,13 +2263,20 @@ const STEM_ELEMENT = {
   己: 'EARTH', 庚: 'METAL', 辛: 'METAL', 壬: 'WATER', 癸: 'WATER',
 };
 
+// 地支→五行（主氣）：同天干以字形本地對應（v1.8.4，使用者回報地支沒有顏色）
+const BRANCH_ELEMENT = {
+  子: 'WATER', 丑: 'EARTH', 寅: 'WOOD', 卯: 'WOOD', 辰: 'EARTH', 巳: 'FIRE',
+  午: 'FIRE', 未: 'EARTH', 申: 'METAL', 酉: 'METAL', 戌: 'EARTH', 亥: 'WATER',
+};
+
 function stemHtml(stem) {
   const el = STEM_ELEMENT[stem.glyph] || 'EARTH';
   return `<span class="gz" style="color:${ELEMENT_COLORS[el]}">${stem.glyph}</span>`;
 }
 
 function branchHtml(branch) {
-  return `<span class="gz">${branch.glyph}</span>`;
+  const el = BRANCH_ELEMENT[branch.glyph] || 'EARTH';
+  return `<span class="gz" style="color:${ELEMENT_COLORS[el]}">${branch.glyph}</span>`;
 }
 
 // 膠囊內容：天干（依五行著色）＋天干十神＋地支＋地支十神（首藏干）
@@ -3539,6 +3547,33 @@ function shiftBirthCalendar(days, months) {
   setBirthFields(new Date(y, m, day, c.hour, c.minute));
 }
 
+// 西洋流年行運時刻位移（v1.8.2，使用者要求）：按本命盤「時刻移動」±按鈕時，
+// 流年的行運日期／時間同步位移相同量（跨日由 Date 進位、月底夾法同 birth 版）。
+// 之後兩個時間仍可各自獨立調整（流年分頁有輸入欄＋「更新流年」按鈕）。
+// 流年欄位若被清空則跳過，避免 parse 出無效日期。
+function setTransitFields(d) {
+  $('#t-date').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
+    '-' + String(d.getDate()).padStart(2, '0');
+  $('#t-time').value = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function shiftTransitInput(minutes) {
+  if (!$('#t-date').value || !$('#t-time').value) return;
+  const c = parseCivil($('#t-date').value, $('#t-time').value);
+  setTransitFields(new Date(c.year, c.month - 1, c.day, c.hour, c.minute + Number(minutes)));
+}
+
+function shiftTransitCalendar(days, months) {
+  if (!$('#t-date').value || !$('#t-time').value) return;
+  const c = parseCivil($('#t-date').value, $('#t-time').value);
+  const base = new Date(c.year, c.month - 1 + Number(months || 0), 1, c.hour, c.minute);
+  const y = base.getFullYear();
+  const m = base.getMonth();
+  const lastDay = new Date(y, m + 1, 0).getDate();
+  const day = Math.min(c.day, lastDay) + Number(days || 0);
+  setTransitFields(new Date(y, m, day, c.hour, c.minute));
+}
+
 // 星盤輪事件（v1.4.4）：pointerdown／move／up 一套處理滑鼠與觸控；
 // 水平位移換算分鐘、拖曳中即時重算本命盤，放手後整頁重算；靜止點擊則選取最近行星。
 function bindWheel() {
@@ -3601,81 +3636,21 @@ function bindWheel() {
   window.addEventListener('resize', drawWheelNow);
 }
 
-// 流年／推運星盤輪事件（v1.7.0）：拖曳／點擊邏輯同本命輪，但拖曳調的是行運時刻／推運時刻。
-// cfg＝{ canvas, shift(增量分鐘，改輸入欄), drag(拖曳中每幀重算), settle(放手後補齊),
-//         pick()→命中用點集（借本命 ASC）, select(索引), draw() }。
+// 流年／推運星盤輪事件（v1.7.0 引入拖曳調時；v1.8.1 依使用者指示移除）：
+// 輪盤本身不再調整時間（時間只用上方日期／時間輸入欄改），只保留「點行星看詳細位置」。
+// cfg＝{ canvas, pick()→命中用點集（借本命 ASC）, select(索引), draw() }。
 function bindOverlayWheel(cfg) {
   const c = $(cfg.canvas);
   if (!c) return;
-  let drag = null;
-  let raf = 0;
-  // 拖曳中每幀最多重算一次（WASM 計算＋面板重繪較重，避免 pointermove 洪水）
-  const schedule = () => {
-    if (raf) return;
-    raf = requestAnimationFrame(() => {
-      raf = 0;
-      try { cfg.drag(); } catch (err) { showFatal(err); }
-    });
-  };
-  c.addEventListener('pointerdown', (ev) => {
-    drag = { x0: ev.clientX, y0: ev.clientY, applied: 0, moved: false };
-    try { c.setPointerCapture(ev.pointerId); } catch (err) { /* 舊瀏覽器不支援 pointer capture */ }
-    ev.preventDefault();
-  });
-  c.addEventListener('pointermove', (ev) => {
-    if (!drag) return;
-    const dx = ev.clientX - drag.x0;
-    const dy = ev.clientY - drag.y0;
-    if (!drag.moved && Math.hypot(dx, dy) > 12) drag.moved = true;
-    if (!drag.moved) return;
-    const minute = minutesForDx(dx);
-    const delta = minute - drag.applied;
-    if (delta !== 0) {
-      drag.applied = minute;
-      cfg.shift(delta); // 同步改輸入欄（跨日由 Date 進位）
-      schedule();
-    }
-    ev.preventDefault();
-  });
-  const finish = (ev) => {
-    if (!drag) return;
-    const wasMoved = drag.moved;
-    drag = null;
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    if (wasMoved) {
-      try { cfg.settle(); } catch (err) { showFatal(err); } // 輸入欄已是最終值，放手後補齊重算
-      return;
-    }
+  c.addEventListener('click', (ev) => {
     const rect = c.getBoundingClientRect();
     const idx = pickNearestPlanet(cfg.pick(), ev.clientX - rect.left, ev.clientY - rect.top, rect.width, rect.height);
     if (idx >= 0) {
       cfg.select(idx);
       cfg.draw();
     }
-  };
-  c.addEventListener('pointerup', finish);
-  c.addEventListener('pointercancel', () => {
-    const wasMoved = !!(drag && drag.moved);
-    drag = null;
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    if (wasMoved) { try { cfg.settle(); } catch (err) { showFatal(err); } }
   });
   window.addEventListener('resize', cfg.draw);
-}
-
-// 行運時刻位移（分鐘）：拖曳流年星盤輪用；跨日由 Date 進位（與 shiftBirthInput 相同）。
-function shiftTransitInput(minutes) {
-  const c = parseCivil($('#t-date').value, $('#t-time').value);
-  const d = new Date(c.year, c.month - 1, c.day, c.hour, c.minute + Number(minutes));
-  $('#t-date').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
-    '-' + String(d.getDate()).padStart(2, '0');
-  $('#t-time').value = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-}
-
-// 推運時刻位移（分鐘）：拖曳推運星盤輪用（以目前推運時刻為基準，setProgInput 回寫 #p-datetime）。
-function shiftProgInput(minutes) {
-  const base = state.prog.momentMs ?? Date.now();
-  setProgInput(base + Number(minutes) * 60_000);
 }
 
 // 相位矩陣（v1.4.0，對應 MainActivity.kt:904-916 buildAspectMatrix＋:1995-2031 AspectMatrixView）：
@@ -4384,14 +4359,20 @@ const App = {
       drawTransitWheel();
       drawProgWheel();
     });
-    // 本命盤時刻移動（v1.4.2；v1.5.0 加 ±1 日／±1 月）：委派處理，直接改出生日期／時間後整頁重算
+    // 本命盤時刻移動（v1.4.2；v1.5.0 加 ±1 日／±1 月）：委派處理，直接改出生日期／時間後整頁重算；
+    // v1.8.2（使用者要求）：西洋流年的行運日期／時間同步位移相同量，recalcAll 會以新時刻重算流年。
     $('#b-shift').addEventListener('click', (ev) => {
       const btn = ev.target.closest('button');
       if (!btn) return;
       if (btn.dataset.shift !== undefined) {
-        shiftBirthInput(Number(btn.dataset.shift));
+        const mins = Number(btn.dataset.shift);
+        shiftBirthInput(mins);
+        shiftTransitInput(mins);
       } else {
-        shiftBirthCalendar(Number(btn.dataset.shiftDay || 0), Number(btn.dataset.shiftMonth || 0));
+        const days = Number(btn.dataset.shiftDay || 0);
+        const months = Number(btn.dataset.shiftMonth || 0);
+        shiftBirthCalendar(days, months);
+        shiftTransitCalendar(days, months);
       }
       recalcAll();
     });
@@ -4399,22 +4380,16 @@ const App = {
     // 拖曳期間只重算本命盤（輪盤即時跟手），放手後 recalcAll 補齊流年／推運／八字；
     // 沒拖動（位移 ≤12px）視為點選：命中最接近的行星並更新說明行。
     bindWheel();
-    // 流年／推運星盤輪（v1.7.0）：拖曳＝微調行運時刻／推運時刻（4px＝1 分鐘）；
-    // 拖曳中只重算該分頁，放手後流年補齊時間軸；點擊選取行星顯示說明行。
+    // 流年／推運星盤輪（v1.7.0；v1.8.1 移除拖曳調時）：輪盤只顯示＋點行星看說明行，
+    // 行運／推運時刻一律用上方輸入欄調整。
     bindOverlayWheel({
       canvas: '#t-wheel',
-      shift: shiftTransitInput,
-      drag: recalcTransit,
-      settle: () => { recalcTransit(); renderTimeline(); },
       pick: () => state.transit ? { points: state.transit.points, asc: state.natal.asc } : { points: [], asc: 0 },
       select: (idx) => { state.transitWheelSel = idx; },
       draw: drawTransitWheel,
     });
     bindOverlayWheel({
       canvas: '#p-wheel',
-      shift: shiftProgInput,
-      drag: recalcProgression,
-      settle: recalcProgression,
       pick: () => state.prog.chart ? { points: state.prog.chart.points, asc: state.natal.asc } : { points: [], asc: 0 },
       select: (idx) => { state.progWheelSel = idx; },
       draw: drawProgWheel,
