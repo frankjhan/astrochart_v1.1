@@ -317,15 +317,6 @@ tr:last-child td { border-bottom: none; }
     <div class="field"><label for="b-time">出生時間</label><input type="time" id="b-time" value="12:00"></div>
     <div class="field"><label for="b-tz">時區</label><select id="b-tz"></select></div>
   </div>
-  <div class="row" id="b-shift">
-    <span class="field-label">時刻移動</span>
-    <button class="ghost" data-shift="-60" type="button">－1時</button>
-    <button class="ghost" data-shift="-10" type="button">－10分</button>
-    <button class="ghost" data-shift="-1" type="button">－1分</button>
-    <button class="ghost" data-shift="1" type="button">＋1分</button>
-    <button class="ghost" data-shift="10" type="button">＋10分</button>
-    <button class="ghost" data-shift="60" type="button">＋1時</button>
-  </div>
   <div class="row">
     <div class="field"><label for="b-loc">地區快選</label><select id="b-loc"></select></div>
     <div class="field"><label for="b-lat">緯度</label><input type="number" step="0.0001" id="b-lat" value="25.033"></div>
@@ -342,6 +333,19 @@ tr:last-child td { border-bottom: none; }
     <button class="ghost" id="font-down" title="調小解讀字級">A－</button>
     <button class="ghost" id="font-up" title="調大解讀字級">A＋</button>
     <span class="sub">A－／A＋ 僅調整解讀文字大小</span>
+  </div>
+  <div class="row" id="b-shift">
+    <span class="field-label">時刻移動</span>
+    <button class="ghost" data-shift-month="-1" type="button">－1月</button>
+    <button class="ghost" data-shift-day="-1" type="button">－1日</button>
+    <button class="ghost" data-shift="-60" type="button">－1時</button>
+    <button class="ghost" data-shift="-10" type="button">－10分</button>
+    <button class="ghost" data-shift="-1" type="button">－1分</button>
+    <button class="ghost" data-shift="1" type="button">＋1分</button>
+    <button class="ghost" data-shift="10" type="button">＋10分</button>
+    <button class="ghost" data-shift="60" type="button">＋1時</button>
+    <button class="ghost" data-shift-day="1" type="button">＋1日</button>
+    <button class="ghost" data-shift-month="1" type="button">＋1月</button>
   </div>
 </section>
 <nav class="tabs">
@@ -3320,12 +3324,26 @@ function drawWheelNow() {
 }
 
 // 出生時刻位移（分鐘）：共用 #b-shift 按鈕與星盤輪拖曳（跨日由 Date 進位）。
-function shiftBirthInput(minutes) {
-  const c = parseCivil($('#b-date').value, $('#b-time').value);
-  const d = new Date(c.year, c.month - 1, c.day, c.hour, c.minute + Number(minutes));
+function setBirthFields(d) {
   $('#b-date').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
     '-' + String(d.getDate()).padStart(2, '0');
   $('#b-time').value = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function shiftBirthInput(minutes) {
+  const c = parseCivil($('#b-date').value, $('#b-time').value);
+  setBirthFields(new Date(c.year, c.month - 1, c.day, c.hour, c.minute + Number(minutes)));
+}
+
+// 日／月位移（v1.5.0，使用者要求）：先加月、遇月底夾到當月最後一天（1/31＋1月→2/28），再加日。
+function shiftBirthCalendar(days, months) {
+  const c = parseCivil($('#b-date').value, $('#b-time').value);
+  const base = new Date(c.year, c.month - 1 + Number(months || 0), 1, c.hour, c.minute);
+  const y = base.getFullYear();
+  const m = base.getMonth();
+  const lastDay = new Date(y, m + 1, 0).getDate();
+  const day = Math.min(c.day, lastDay) + Number(days || 0);
+  setBirthFields(new Date(y, m, day, c.hour, c.minute));
 }
 
 // 星盤輪事件（v1.4.4）：pointerdown／move／up 一套處理滑鼠與觸控；
@@ -4017,11 +4035,15 @@ const App = {
       state.interpFont = Math.max(12, state.interpFont - 2);
       applyFont();
     });
-    // 本命盤時刻移動（v1.4.2）：比照 #p-shift 委派，直接改出生日期／時間（跨日自動進位）後整頁重算
+    // 本命盤時刻移動（v1.4.2；v1.5.0 加 ±1 日／±1 月）：委派處理，直接改出生日期／時間後整頁重算
     $('#b-shift').addEventListener('click', (ev) => {
-      const btn = ev.target.closest('button[data-shift]');
+      const btn = ev.target.closest('button');
       if (!btn) return;
-      shiftBirthInput(Number(btn.dataset.shift));
+      if (btn.dataset.shift !== undefined) {
+        shiftBirthInput(Number(btn.dataset.shift));
+      } else {
+        shiftBirthCalendar(Number(btn.dataset.shiftDay || 0), Number(btn.dataset.shiftMonth || 0));
+      }
       recalcAll();
     });
     // 星盤輪（v1.4.4）：左右拖曳＝微調出生時間（4px＝1 分鐘，Android AstroWheelView.onTouchEvent）；
