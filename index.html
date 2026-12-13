@@ -73,6 +73,10 @@ h1 { margin: 0; font-size: 18px; }
   margin-left: 6px;
 }
 .sub { color: var(--muted); font-size: 12px; }
+/* v1.9.11 日光節約時間提示（時區下拉旁）；v1.9.13 僅 DST 生效時有字（琥珀），其餘空白 */
+.dst-hint { font-size: 12px; color: var(--muted); white-space: nowrap; align-self: center; }
+.dst-hint.dst-on { color: #8a6100; }
+:root[data-theme="dark"] .dst-hint.dst-on { color: #d9a441; }
 .form { padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 8px; }
 .row:last-child { margin-bottom: 0; }
@@ -454,8 +458,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.10</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.10（2026-12-13）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.15</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.15（2026-12-13）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -486,7 +490,7 @@ tr:last-child td { border-bottom: none; }
   <div class="row">
     <div class="field"><label for="b-date">出生日期</label><input type="date" id="b-date" value="2026-12-11"></div>
     <div class="field"><label for="b-time">出生時間</label><input type="time" id="b-time" value="12:00"></div>
-    <div class="field"><label for="b-tz">時區</label><select id="b-tz"></select></div>
+    <div class="field"><label for="b-tz">時區</label><select id="b-tz"></select><span class="dst-hint" id="dst-hint" role="status"></span></div>
   </div>
   <div class="row">
     <div class="field"><label for="b-loc">地區快選</label><select id="b-loc"></select></div>
@@ -546,6 +550,7 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><label for="t-date">行運日期</label><input type="date" id="t-date"></div>
       <div class="field"><label for="t-time">行運時間</label><input type="time" id="t-time"></div>
       <div class="field"><label>　</label><button id="btn-transit">更新流年</button></div>
+      <div class="field"><label>　</label><button class="ghost" id="t-now" type="button">現在</button></div>
     </div>
     <div class="sub" id="transit-info"></div>
     <div class="split-2col">
@@ -4581,6 +4586,46 @@ function parseCivil(dateStr, timeStr) {
   return { year: y, month: m, day: d, hour: hh || 0, minute: mm || 0, second: 0 };
 }
 
+// 日光節約時間提示（v1.9.11、v1.9.12 兩態、v1.9.13 未實施留白）：出生時刻落在
+// 所選時區的 DST 期間時，在時區下拉旁顯示「☀ 日光節約中（UTC±X）」（實際生效偏移）；
+// 其餘（未實施、全年無 DST）一律空白，不干擾閱讀。
+// 走 Intl（IANA 時區名），現行與歷史 DST 規則（如上海 1986–1991、美國 2007 新法）
+// 都由瀏覽器 tz 資料自動判斷。
+// 演算法：探測出生年 1 月 15 日與 7 月 15 日的偏移，取較小者為「標準時間偏移」
+// （所有 IANA 時區的 DST 都只加不減）；出生時刻偏移 ＞ 標準時間 → DST 生效中。
+function formatUtcOffset(hours) {
+  const sign = hours < 0 ? '-' : '+';
+  const abs = Math.abs(hours);
+  const h = Math.floor(abs);
+  const m = Math.round((abs - h) * 60);
+  return 'UTC' + sign + h + (m ? ':' + String(m).padStart(2, '0') : '');
+}
+
+function updateDstHint() {
+  const el = $('#dst-hint');
+  if (!el) return;
+  const civil = parseCivil($('#b-date').value, $('#b-time').value);
+  const tz = $('#b-tz').value;
+  el.textContent = '';
+  el.classList.remove('dst-on');
+  if (!Number.isFinite(civil.year) || !tz) return;
+  try {
+    const offOf = (month) => zoneOffsetHoursAt(
+      civilToEpochMs({ year: civil.year, month, day: 15, hour: 12, minute: 0, second: 0 }, tz), tz);
+    const winter = offOf(1);
+    const summer = offOf(7);
+    const standard = Math.min(winter, summer);
+    const birthOff = zoneOffsetHoursAt(civilToEpochMs(civil, tz), tz);
+    if (birthOff > standard) {
+      el.textContent = '☀ 日光節約中（' + formatUtcOffset(birthOff) + '）';
+      el.classList.add('dst-on');
+    }
+    // 其餘情況保持空白（v1.9.13 使用者指示：不要寫「無」）
+  } catch (err) {
+    // 出生日期超出曆算可靠範圍等情況：不顯示提示，不干擾主流程
+  }
+}
+
 function fmtLon(v) {
   return SIGN_NAMES[signOf(v)] + ' ' + formatDegree(v);
 }
@@ -5431,6 +5476,7 @@ function loadYoutube() {
 }
 
 function recalcAll() {
+  updateDstHint(); // v1.9.11：出生欄位或時區一變，DST 提示立即更新（不依賴重算成功）
   try {
     state.timeline = null; // 本命盤將重算，時間軸快取失效（對應 Android :1720-1721）
     recalcBirth();
@@ -5537,6 +5583,17 @@ const App = {
         renderTimeline(); // 行運日期可能已改；月份鍵相同的快取會直接命中
       } catch (err) { showFatal(err); }
     });
+    // 流年「現在」鈕（v1.9.15，使用者要求；比照推運 #p-now）：
+    // 行運日期／時間填回目前時刻（以出生時區解讀，與 #t-date/#t-time 同一時區基準），再重算流年與時間軸。
+    $('#t-now').addEventListener('click', () => {
+      const c = epochMsToCivil(Date.now(), $('#b-tz').value);
+      $('#t-date').value = c.year + '-' + String(c.month).padStart(2, '0') + '-' + String(c.day).padStart(2, '0');
+      $('#t-time').value = String(c.hour).padStart(2, '0') + ':' + String(c.minute).padStart(2, '0');
+      try {
+        recalcTransit();
+        renderTimeline();
+      } catch (err) { showFatal(err); }
+    });
     document.querySelectorAll('.tab').forEach((b) =>
       b.addEventListener('click', () => switchTab(b.dataset.tab)));
     // 推運（v1.3.0）：方法鈕委派＋datetime-local／現在／±移動＋相位列展開委派
@@ -5581,17 +5638,20 @@ const App = {
     });
     // 本命盤時刻移動（v1.4.2；v1.5.0 加 ±1 日／±1 月）：委派處理，直接改出生日期／時間後整頁重算；
     // v1.8.2（使用者要求）：西洋流年的行運日期／時間同步位移相同量，recalcAll 會以新時刻重算流年。
+    // v1.9.14（使用者要求）：在西洋流年分頁按「時刻移動」只移流年行運時刻、不改出生資料——
+    // 此分頁使用者的意圖是瀏覽行運，不該動到本命盤。
     $('#b-shift').addEventListener('click', (ev) => {
       const btn = ev.target.closest('button');
       if (!btn) return;
+      const onTransit = !$('#tab-transit').classList.contains('hidden');
       if (btn.dataset.shift !== undefined) {
         const mins = Number(btn.dataset.shift);
-        shiftBirthInput(mins);
+        if (!onTransit) shiftBirthInput(mins);
         shiftTransitInput(mins);
       } else {
         const days = Number(btn.dataset.shiftDay || 0);
         const months = Number(btn.dataset.shiftMonth || 0);
-        shiftBirthCalendar(days, months);
+        if (!onTransit) shiftBirthCalendar(days, months);
         shiftTransitCalendar(days, months);
       }
       recalcAll();
