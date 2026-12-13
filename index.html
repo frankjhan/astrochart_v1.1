@@ -320,7 +320,8 @@ tr:last-child td { border-bottom: none; }
   .natal-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 }
 
-/* ---- v1.4.4 本命星盤輪（Canvas；touch-action:none 讓拖曳不被頁面捲動搶走）；v1.7.0 流年／推運輪共用版面；v1.8.1 流年／推運輪不再拖曳調時（改點選手勢、保留頁面捲動） ---- */
+/* ---- v1.4.4 本命星盤輪（Canvas）；v1.7.0 流年／推運輪共用版面；
+   v1.8.1 流年／推運輪、v1.9.3 本命輪皆不再拖曳調時（改點選手勢、保留頁面捲動） ---- */
 #b-wheel, #t-wheel, #p-wheel {
   display: block;
   margin: 2px auto 4px;
@@ -330,9 +331,7 @@ tr:last-child td { border-bottom: none; }
   background: var(--card);
   border-radius: 8px;
 }
-#b-wheel { touch-action: none; cursor: grab; }
-#b-wheel:active { cursor: grabbing; }
-#t-wheel, #p-wheel { cursor: pointer; }
+#b-wheel, #t-wheel, #p-wheel { cursor: pointer; }
 .wheel-sel { font-size: 13px; color: var(--fg); min-height: 20px; margin-top: 2px; }
 
 /* ---- v1.4.4 本命四角併入本命行星表（10 顆在上、ASC／MC 在下方，宮位欄為「—」） ---- */
@@ -451,8 +450,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.2</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.2（2026-12-13）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.3</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.3（2026-12-13）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -528,7 +527,7 @@ tr:last-child td { border-bottom: none; }
     <div class="natal-split">
       <details class="card" open><summary>星盤輪</summary><div class="panel">
         <canvas id="b-wheel" width="360" height="360" aria-label="本命星盤輪"></canvas>
-        <div class="sub">左右拖曳微調出生時間（4px＝1 分鐘）；點行星看詳細位置。</div>
+        <div class="sub">點行星看詳細位置；出生時間請用上方輸入欄或「時刻移動」按鈕調整。</div>
         <div class="wheel-sel" id="wheel-sel"></div>
       </div></details>
       <details class="card" open><summary>本命行星與四角（ASC／MC＋10 顆）</summary><div class="panel" id="natal-points"></div></details>
@@ -4170,7 +4169,7 @@ function drawProgWheel() {
     () => describePlanet({ points: ch.points, sidereal: state.natal.sidereal }, state.progWheelSel));
 }
 
-// 出生時刻位移（分鐘）：共用 #b-shift 按鈕與星盤輪拖曳（跨日由 Date 進位）。
+// 出生時刻位移（分鐘）：#b-shift「時刻移動」按鈕共用（跨日由 Date 進位）。
 function setBirthFields(d) {
   $('#b-date').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
     '-' + String(d.getDate()).padStart(2, '0');
@@ -4220,64 +4219,20 @@ function shiftTransitCalendar(days, months) {
   setTransitFields(new Date(y, m, day, c.hour, c.minute));
 }
 
-// 星盤輪事件（v1.4.4）：pointerdown／move／up 一套處理滑鼠與觸控；
-// 水平位移換算分鐘、拖曳中即時重算本命盤，放手後整頁重算；靜止點擊則選取最近行星。
+// 星盤輪事件（v1.4.4 引入拖曳調時；v1.9.3 依使用者指示移除）：
+// 本命輪不再以拖曳調整出生時刻——出生時刻一律用上方輸入欄或「時刻移動」±按鈕調整；
+// 輪盤只保留「點行星看詳細位置」。手機上在輪盤滑動可正常捲動頁面。
 function bindWheel() {
   const c = $('#b-wheel');
   if (!c) return;
-  let drag = null;
-  let raf = 0;
-  // 拖曳中每幀最多重算一次本命盤（WASM 計算＋矩陣重繪較重，避免 pointermove 洪水）
-  const scheduleBirth = () => {
-    if (raf) return;
-    raf = requestAnimationFrame(() => {
-      raf = 0;
-      try { recalcBirth(); } catch (err) { showFatal(err); }
-    });
-  };
-  c.addEventListener('pointerdown', (ev) => {
+  c.addEventListener('click', (ev) => {
     if (!state.natal) return;
-    drag = { x0: ev.clientX, y0: ev.clientY, applied: 0, moved: false };
-    try { c.setPointerCapture(ev.pointerId); } catch (err) { /* 舊瀏覽器不支援 pointer capture */ }
-    ev.preventDefault();
-  });
-  c.addEventListener('pointermove', (ev) => {
-    if (!drag) return;
-    const dx = ev.clientX - drag.x0;
-    const dy = ev.clientY - drag.y0;
-    if (!drag.moved && Math.hypot(dx, dy) > 12) drag.moved = true;
-    if (!drag.moved) return;
-    const minute = minutesForDx(dx);
-    const delta = minute - drag.applied;
-    if (delta !== 0) {
-      drag.applied = minute;
-      shiftBirthInput(delta);
-      scheduleBirth();
-    }
-    ev.preventDefault();
-  });
-  const finish = (ev) => {
-    if (!drag) return;
-    const wasMoved = drag.moved;
-    drag = null;
-    if (wasMoved) {
-      if (raf) { cancelAnimationFrame(raf); raf = 0; }
-      recalcAll(); // 拖曳期間只重算本命盤；放手後補齊流年／推運／八字
-      return;
-    }
     const rect = c.getBoundingClientRect();
     const idx = pickNearestPlanet(state.natal, ev.clientX - rect.left, ev.clientY - rect.top, rect.width, rect.height);
     if (idx >= 0) {
       state.wheelSel = idx;
       drawWheelNow();
     }
-  };
-  c.addEventListener('pointerup', finish);
-  c.addEventListener('pointercancel', () => {
-    const wasMoved = !!(drag && drag.moved);
-    drag = null;
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    if (wasMoved) recalcAll(); // 拖曳被系統中斷（例如來電）也要補齊其他分頁
   });
   window.addEventListener('resize', drawWheelNow);
 }
@@ -5074,9 +5029,8 @@ const App = {
       }
       recalcAll();
     });
-    // 星盤輪（v1.4.4）：左右拖曳＝微調出生時間（4px＝1 分鐘，Android AstroWheelView.onTouchEvent）；
-    // 拖曳期間只重算本命盤（輪盤即時跟手），放手後 recalcAll 補齊流年／推運／八字；
-    // 沒拖動（位移 ≤12px）視為點選：命中最接近的行星並更新說明行。
+    // 星盤輪（v1.4.4 引入拖曳調時；v1.9.3 依使用者指示移除）：輪盤只顯示＋點行星看說明行，
+    // 出生時刻一律用上方輸入欄或「時刻移動」±按鈕調整。
     bindWheel();
     // 流年／推運星盤輪（v1.7.0；v1.8.1 移除拖曳調時）：輪盤只顯示＋點行星看說明行，
     // 行運／推運時刻一律用上方輸入欄調整。
