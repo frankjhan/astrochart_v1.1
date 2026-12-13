@@ -54,7 +54,11 @@ body {
   font-size: 15px;
   line-height: 1.5;
 }
-header { padding: 12px 16px 10px; background: var(--card); border-bottom: 1px solid var(--line); }
+header { padding: 12px 16px 10px; background: var(--card); border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.head-text { flex: 1 1 220px; min-width: 0; }
+/* v1.9.2：標題列右上角工具區（字級／黑灰介面／命盤庫） */
+.head-tools { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.head-tools button { padding: 6px 10px; font-size: 13px; white-space: nowrap; }
 h1 { margin: 0; font-size: 18px; }
 .ver {
   display: inline-block;
@@ -446,8 +450,17 @@ tr:last-child td { border-bottom: none; }
 </head>
 <body>
 <header>
-  <h1>AstroChart 星盤<span class="ver">v1.9.1</span></h1>
-  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.1（2026-12-13）</div>
+  <div class="head-text">
+    <h1>AstroChart 星盤<span class="ver">v1.9.2</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.2（2026-12-13）</div>
+  </div>
+  <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
+  <div class="head-tools" role="toolbar" aria-label="工具">
+    <button class="ghost" id="font-down" title="調小解讀字級">A－</button>
+    <button class="ghost" id="font-up" title="調大解讀字級">A＋</button>
+    <button class="ghost" id="btn-theme" title="切換淺色／黑灰介面">🌙 黑灰介面</button>
+    <button class="ghost" id="btn-vault" title="命盤庫：自動保存／多張命盤／JSON 備份（只存這台裝置）">命盤庫</button>
+  </div>
 </header>
 <!-- v1.9.0 命盤庫（在地儲存）：浮動面板；輸入自動保存、多張命盤、JSON 備份匯出／匯入。
      所有資料只存這台裝置（localStorage／檔案分享），不上傳任何伺服器。 -->
@@ -485,11 +498,7 @@ tr:last-child td { border-bottom: none; }
   </div>
   <div class="row">
     <button id="btn-recalc">更新星盤</button>
-    <button class="ghost" id="font-down" title="調小解讀字級">A－</button>
-    <button class="ghost" id="font-up" title="調大解讀字級">A＋</button>
-    <button class="ghost" id="btn-theme" title="切換淺色／黑灰介面">🌙 黑灰介面</button>
-    <button class="ghost" id="btn-vault" title="命盤庫：自動保存／多張命盤／JSON 備份（只存這台裝置）">命盤庫</button>
-    <span class="sub">A－／A＋ 僅調整解讀文字大小</span>
+    <span class="sub">A－／A＋（右上角）僅調整解讀文字大小</span>
   </div>
   <div class="row" id="b-shift">
     <span class="field-label">時刻移動</span>
