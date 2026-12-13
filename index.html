@@ -315,11 +315,13 @@ tr:last-child td { border-bottom: none; }
 .tl-exit { display: block; margin: -4px 0 6px 18px; color: var(--muted); font-size: 12px; } /* v1.5.1：出相獨立一行，避免手機擠壓行運文字 */
 .tl-note { margin: 8px 0 0; }
 
-/* ---- v1.4.4 星盤輪／本命行星並排：窄螢幕上下堆疊，寬螢幕左輪右表 ---- */
-.natal-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 10px; }
-.natal-split > details.card { margin-bottom: 0; min-width: 0; }
+/* ---- v1.4.4 星盤輪／行星表並排：窄螢幕上下堆疊，寬螢幕左輪右表 ----
+   v1.9.9 class 由 natal-split 改名 split-2col：本命／流年／推運三個分頁共用
+   （本命輪＋本命行星、流年輪＋行運行星、推運輪＋推運行星三組並排） ---- */
+.split-2col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 10px; }
+.split-2col > details.card { margin-bottom: 0; min-width: 0; }
 @media (min-width: 720px) {
-  .natal-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .split-2col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 }
 
 /* ---- v1.4.4 本命星盤輪（Canvas）；v1.7.0 流年／推運輪共用版面；
@@ -452,8 +454,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.7</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.7（2026-12-13）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.10</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.10（2026-12-13）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -526,7 +528,7 @@ tr:last-child td { border-bottom: none; }
 </nav>
 <main>
   <section id="tab-natal">
-    <div class="natal-split">
+    <div class="split-2col">
       <details class="card" open><summary>星盤輪</summary><div class="panel">
         <canvas id="b-wheel" width="360" height="360" aria-label="本命星盤輪"></canvas>
         <div class="sub">點行星看詳細位置；出生時間請用上方輸入欄或「時刻移動」按鈕調整。</div>
@@ -546,12 +548,14 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><label>　</label><button id="btn-transit">更新流年</button></div>
     </div>
     <div class="sub" id="transit-info"></div>
-    <details class="card" open><summary>流年星盤輪（本命宮位框架＋行運星）</summary><div class="panel">
-      <canvas id="t-wheel" width="360" height="360" aria-label="流年星盤輪"></canvas>
-      <div class="sub">點行星看詳細位置；行運時間請用上方日期／時間欄調整。</div>
-      <div class="wheel-sel" id="t-wheel-sel"></div>
-    </div></details>
-    <details class="card"><summary>行運行星（12 顆，含凱龍、北交）</summary><div class="panel" id="transit-points"></div></details>
+    <div class="split-2col">
+      <details class="card" open><summary>流年星盤輪（本命宮位框架＋行運星）</summary><div class="panel">
+        <canvas id="t-wheel" width="360" height="360" aria-label="流年星盤輪"></canvas>
+        <div class="sub">點行星看詳細位置；行運時間請用上方日期／時間欄調整。</div>
+        <div class="wheel-sel" id="t-wheel-sel"></div>
+      </div></details>
+      <details class="card" open><summary>行運行星（12 顆，含凱龍、北交）</summary><div class="panel" id="transit-points"></div></details>
+    </div>
     <details class="card"><summary>行運相位（行運星 vs 本命星）</summary><div class="panel" id="transit-aspects"></div></details>
     <details class="card" open><summary>12 個月軌跡（不含月亮）</summary><div class="panel" id="tl-tracks"></div></details>
     <details class="card" open><summary>入相事件（12 個月）</summary><div class="panel">
@@ -585,12 +589,14 @@ tr:last-child td { border-bottom: none; }
       <button class="ghost" data-shift="10" type="button">＋10分</button>
     </div>
     <div class="sub" id="prog-info" style="margin-bottom:8px"></div>
-    <details class="card" open><summary>推運星盤輪（本命宮位框架＋推運星）</summary><div class="panel">
-      <canvas id="p-wheel" width="360" height="360" aria-label="推運星盤輪"></canvas>
-      <div class="sub">點行星看詳細位置；推運時刻請用上方日期時間欄調整。</div>
-      <div class="wheel-sel" id="p-wheel-sel"></div>
-    </div></details>
-    <details class="card"><summary>推運行星（12 顆，含凱龍、北交）</summary><div class="panel" id="prog-points"></div></details>
+    <div class="split-2col">
+      <details class="card" open><summary>推運星盤輪（本命宮位框架＋推運星）</summary><div class="panel">
+        <canvas id="p-wheel" width="360" height="360" aria-label="推運星盤輪"></canvas>
+        <div class="sub">點行星看詳細位置；推運時刻請用上方日期時間欄調整。</div>
+        <div class="wheel-sel" id="p-wheel-sel"></div>
+      </div></details>
+      <details class="card" open><summary>推運行星（12 顆，含凱龍、北交）</summary><div class="panel" id="prog-points"></div></details>
+    </div>
     <details class="card"><summary>推運相位矩陣（列＝本命星、欄＝推運星）</summary><div class="panel" id="prog-matrix"></div></details>
     <details class="card"><summary>推運相位（推運星 vs 本命星）</summary><div class="panel" id="prog-aspects"></div></details>
   </section>
@@ -598,6 +604,7 @@ tr:last-child td { border-bottom: none; }
     <div class="row">
       <div class="field"><label for="b-gender">性別（影響大運順逆）</label><select id="b-gender"><option value="m" selected>男</option><option value="f">女</option></select></div>
       <div class="field"><span class="field-label">日界規則</span><label class="chk"><input type="checkbox" id="b-zi"> 子時跨日（23:00 後算隔日）</label></div>
+      <div class="field"><span class="field-label">複製</span><button class="copy-btn" id="btn-bazi-copy" disabled title="複製四柱（年柱／月柱／日柱／時柱）">複製命盤時辰</button></div>
       <div class="field"><label>　</label><span class="sub">大運以出生時區之年柱陰陽＋性別判定順逆</span></div>
     </div>
     <details class="card"><summary>八字命盤（四柱・十神・藏干・五行）</summary><div class="panel" id="bazi-chart"></div></details>
@@ -3993,23 +4000,42 @@ function polarityOf(angle) {
   return Polarity.SUPPORTIVE;
 }
 
-// ---- 相位基礎文字（完整句首；對應 aspectCore，key＝相位角度）----
-const ASPECT_CORE = {
-  0: '合流與聚焦：兩股能量合一，這個主題被推到生活前面，往往標記一個新階段的開始。',
-  180: '對峙與覺察：兩方形成張力，常在關係與一對一互動中顯現；看見對方的需求，也看見自己缺的那一半。',
-  120: '流暢與支持：自然的通道打開，事情相對省力；這是善用天賦與資源的窗口期。',
-  90: '張力與動能：舊模式被卡住、被迫調整；壓力真實，但也是推進成長的燃料——行動，別停滯。',
-  60: '機會與合作：機會就在手邊，但要主動伸出手；積極的溝通與合作帶來收穫。',
+// ---- 相位前綴詞＋核心解讀（v1.9.8 統一管理處；key＝相位角度）----
+// 每個相位的前綴詞只在這裡寫一次：prefix＝前綴詞（如「流暢與支持」），
+// core＝冒號後的解讀句。ASPECT_CORE（完整句）與 ASPECT_SHORT（前綴短語）
+// 都由這張表派生，改文案只改這一個地方。
+const ASPECT_TEXT = {
+  0: {
+    prefix: '合流與聚焦',
+    core: '兩股能量合一，這個主題被推到生活前面，往往標記一個新階段的開始。',
+  },
+  180: {
+    prefix: '對峙與覺察',
+    core: '兩方形成張力，常在關係與一對一互動中顯現；看見對方的需求，也看見自己缺的那一半。',
+  },
+  120: {
+    prefix: '流暢與支持',
+    core: '自然的通道打開，事情相對省力；這是善用天賦與資源的窗口期。',
+  },
+  90: {
+    prefix: '張力與動能',
+    core: '舊模式被卡住、被迫調整；壓力真實，但也是推進成長的燃料——行動，別停滯。',
+  },
+  60: {
+    prefix: '機會與合作',
+    core: '機會就在手邊，但要主動伸出手；積極的溝通與合作帶來收穫。',
+  },
 };
 
-// ---- 相位基礎文字（短語，供事件單行解讀；對應 aspectShort）----
-const ASPECT_SHORT = {
-  0: '合流與聚焦',
-  180: '對峙與覺察',
-  120: '流暢與支持',
-  90: '張力與動能',
-  60: '機會與合作',
-};
+// 派生表①：完整句首（前綴詞＋「：」＋核心解讀；對應 Android aspectCore）
+const ASPECT_CORE = Object.fromEntries(
+  Object.entries(ASPECT_TEXT).map(([angle, t]) => [Number(angle), t.prefix + '：' + t.core])
+);
+
+// 派生表②：前綴短語（供入相事件單行解讀；對應 Android aspectShort）
+const ASPECT_SHORT = Object.fromEntries(
+  Object.entries(ASPECT_TEXT).map(([angle, t]) => [Number(angle), t.prefix])
+);
 
 // ---- 行運星主題（當前能量；對應 transitTheme）----
 const TRANSIT_THEME = {
@@ -5193,6 +5219,8 @@ function recalcBazi() {
     const zi = !!($('#b-zi') && $('#b-zi').checked);
     const chart = calculate(civil, tz, Number($('#b-lon').value), false, zi);
     $('#bazi-chart').innerHTML = renderBaziChart(chart);
+    state.baziLast = chart; // v1.9.10：供「複製命盤時辰」鈕取用（四柱文字）
+    $('#btn-bazi-copy').disabled = false;
     const f = calculateFortunes(chart, tz, isMale, epochMsToCivil(Date.now(), tz), zi, {
       solarYear: state.baziSel.year ?? undefined,
       monthIndex: state.baziSel.monthIndex ?? undefined,
@@ -5328,9 +5356,31 @@ function copyTarotLast(btn) {
   });
 }
 
+// v1.9.10：八字「複製命盤時辰」——四柱各一行（年柱／月柱／日柱／時柱＋干支兩字）。
+// 日柱／時柱隨日界規則（b-zi）變化，取的是最近一次 recalcBazi 成功的盤。
+function copyBaziPillars(btn) {
+  const last = state.baziLast;
+  if (!last || btn.disabled) return;
+  const original = btn.dataset.label || btn.textContent;
+  btn.dataset.label = original;
+  const text = ['年柱', '月柱', '日柱', '時柱']
+    .map((name, i) => `${name} ${last.pillars[i].stem.glyph}${last.pillars[i].branch.glyph}`)
+    .join('\n');
+  copyText(text).then((ok) => {
+    if (!ok) showCopyFallback(text, '#bazi-chart');
+    btn.textContent = ok ? '已複製 ✓' : '已顯示文字，請手動複製';
+    btn.disabled = true;
+    setTimeout(() => {
+      btn.textContent = original;
+      btn.disabled = false;
+    }, 2000);
+  });
+}
+
 // 自動複製失敗時的保險：在結果最上方插入可選取的 textarea，讓使用者手動複製。
-function showCopyFallback(text) {
-  const host = $('#tarot-result');
+// v1.9.10：host 參數化（塔羅＝#tarot-result、八字＝#bazi-chart）。
+function showCopyFallback(text, hostSel) {
+  const host = $(hostSel || '#tarot-result');
   const old = host.querySelector('.copy-fallback');
   if (old) old.remove();
   const box = document.createElement('div');
@@ -5596,6 +5646,8 @@ const App = {
     });
     // 工具列常駐複製鈕（抽牌前 disabled，抽過一次後啟用）
     $('#btn-tarot-copy').addEventListener('click', () => copyTarotLast($('#btn-tarot-copy')));
+    // v1.9.10：八字「複製命盤時辰」鈕（日界規則旁；重算成功後才啟用）
+    $('#btn-bazi-copy').addEventListener('click', () => copyBaziPillars($('#btn-bazi-copy')));
     // YouTube（階段④尾巴）：載入鈕＋輸入框 Enter 同效果
     $('#btn-yt-load').addEventListener('click', loadYoutube);
     $('#yt-url').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') loadYoutube(); });
