@@ -335,6 +335,96 @@ tr:last-child td { border-bottom: none; }
 .angle-row td:first-child { font-weight: 600; color: var(--accent); }
 .angle-sep td { border-top: 1px solid var(--line); }
 
+/* ---- v1.9.0 命盤庫（在地儲存）：浮動面板＋遮罩；資料只存這台裝置 ---- */
+.vault-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 55;
+}
+.vault-panel {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  max-width: 560px;
+  margin: 0 auto;
+  max-height: 82vh;
+  overflow-y: auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  padding: 12px 14px 14px;
+  z-index: 60;
+}
+.vault-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.vault-head h3 { margin: 0; font-size: 16px; }
+.vault-x {
+  border: none;
+  background: var(--chip);
+  color: var(--fg);
+  border-radius: 999px;
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.vault-note { margin: 2px 0 8px; }
+.vault-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.vault-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.vault-empty { color: var(--muted); font-size: 13px; padding: 6px 2px; }
+.vault-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--input-bg);
+  padding: 6px 8px;
+}
+.vault-item.active { border-color: var(--accent); background: var(--tint); }
+.vault-load {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  border: none;
+  background: none;
+  color: var(--fg);
+  text-align: left;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 0;
+  touch-action: manipulation;
+}
+.vault-name { font-weight: 600; overflow-wrap: anywhere; }
+.vault-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--tint);
+  border: 1px solid var(--tint-line);
+  border-radius: 999px;
+  padding: 0 6px;
+}
+.vault-item.active .vault-badge { background: var(--card); }
+.vault-meta { color: var(--muted); font-size: 11px; }
+.vault-ops { display: flex; gap: 4px; }
+.vault-ops button {
+  border: 1px solid var(--line);
+  background: var(--chip);
+  color: var(--fg);
+  border-radius: 8px;
+  font-size: 12px;
+  padding: 4px 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
 </style>
 <script>
 /* v1.8.0 黑灰模式：首繪前套用已儲存主題，避免淺色閃一下 */
@@ -356,9 +446,26 @@ tr:last-child td { border-bottom: none; }
 </head>
 <body>
 <header>
-  <h1>AstroChart 星盤<span class="ver">v1.8.10</span></h1>
-  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.8.10（2026-12-13）</div>
+  <h1>AstroChart 星盤<span class="ver">v1.9.1</span></h1>
+  <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.1（2026-12-13）</div>
 </header>
+<!-- v1.9.0 命盤庫（在地儲存）：浮動面板；輸入自動保存、多張命盤、JSON 備份匯出／匯入。
+     所有資料只存這台裝置（localStorage／檔案分享），不上傳任何伺服器。 -->
+<div id="vault-backdrop" class="vault-backdrop" hidden></div>
+<section id="vault-panel" class="vault-panel" hidden aria-label="命盤庫">
+  <div class="vault-head">
+    <h3>命盤庫</h3>
+    <button type="button" class="vault-x" id="vault-close" aria-label="關閉命盤庫">✕</button>
+  </div>
+  <p class="vault-note sub" id="vault-status">自動保存開：輸入異動即存這台裝置，不上傳。</p>
+  <div class="vault-row">
+    <button type="button" class="ghost" id="vault-save-as">另存新命盤</button>
+    <button type="button" class="ghost" id="vault-export">匯出 JSON</button>
+    <button type="button" class="ghost" id="vault-import">匯入 JSON</button>
+    <input type="file" id="vault-file" accept=".json,application/json" hidden>
+  </div>
+  <ul class="vault-list" id="vault-list"></ul>
+</section>
 <section class="form">
   <div class="row">
     <div class="field"><label for="b-date">出生日期</label><input type="date" id="b-date" value="2026-12-11"></div>
@@ -381,6 +488,7 @@ tr:last-child td { border-bottom: none; }
     <button class="ghost" id="font-down" title="調小解讀字級">A－</button>
     <button class="ghost" id="font-up" title="調大解讀字級">A＋</button>
     <button class="ghost" id="btn-theme" title="切換淺色／黑灰介面">🌙 黑灰介面</button>
+    <button class="ghost" id="btn-vault" title="命盤庫：自動保存／多張命盤／JSON 備份（只存這台裝置）">命盤庫</button>
     <span class="sub">A－／A＋ 僅調整解讀文字大小</span>
   </div>
   <div class="row" id="b-shift">
@@ -1796,7 +1904,7 @@ function refineRoot(spec, natalLongitude, angle, natal, lowMs, highMs, lowValue)
 // 出相時刻（v1.4.4）：自精確入相往後找 |角差| 首次達 orb 的時刻。
 // 步長 6 小時起、逐次倍增（上限 8 天）掃描，命中後在最後兩步間二分收斂。
 // 搜尋上限 2200 天：外行星 orb 加寬 8°、移動極慢（冥王星淨漂移約 1.5°/年，
-// 走完 8° 需 5 年以上），且逆行會把角差拉回（实测入相後 800 天內可能只走到 5～7°，
+// 走完 8° 需 5 年以上），且逆行會把角差拉回（實測入相後 800 天內可能只走到 5～7°，
 // 1500 天左右才出 orb），上限不足會整批缺出相。真的找不到回傳 null，UI 不顯示。
 function findExit(spec, natalLongitude, angle, natal, exactTime, orb) {
   const HOUR_MS = 3_600_000;
@@ -2552,6 +2660,365 @@ function renderFortuneSummary(f, natal) {
   }
   return html;
 }
+
+// ===== js/ui/vault.js（命盤庫：自動保存／多張命盤／JSON 備份；只存這台裝置） =====
+// js/ui/vault.js — AstroChart v1.9.0 命盤在地儲存（命盤庫）。
+// 需求（2026-12-13 使用者裁示）：
+//   ① 自動保存：輸入異動即 debounce 寫入 localStorage，開 App 直接還原（含八字釘選）。
+//   ② 命盤庫：命名多張命盤、一鍵切換／重新命名／刪除。
+//   ③ 備份：整庫匯出 JSON 檔（下載或系統分享單，可存到 iPhone「檔案」）；
+//      匯入選 JSON 檔合併（同 id 覆蓋）。
+// 鐵律：所有資料只留在使用者裝置（localStorage／檔案分享），不上傳任何伺服器。
+// 本檔為無依賴 classic script（與 bazi-ui.js 同模式），掛 window.AstroVault；
+// 輸入欄的收集／套用由 app.js 透過 init({ collect, apply }) 注入（state.baziSel 在 app.js）。
+(function () {
+  'use strict';
+
+  const KEY_SAVED = 'astrochart-vault-saved'; // ① 最近一次自動保存的輸入
+  const KEY_VAULT = 'astrochart-vault';       // ② 命盤庫（陣列）
+  const SAVE_DEBOUNCE_MS = 600;
+  const MAX_CHARTS = 30;                      // 庫上限（備份檔也別撐爆 localStorage）
+
+  let hooks = { collect: null, apply: null };
+  let savedTimer = null;
+  let inited = false;
+
+  // ---------- localStorage 安全包裝（ Safari 隱私模式可能拋例外） ----------
+  function ls() {
+    try { return window.localStorage; } catch (e) { return null; }
+  }
+  function readJSON(key, fallback) {
+    const store = ls();
+    if (!store) return fallback;
+    try {
+      const raw = store.getItem(key);
+      if (!raw) return fallback;
+      return JSON.parse(raw);
+    } catch (e) { return fallback; }
+  }
+  function writeJSON(key, value) {
+    const store = ls();
+    if (!store) return false;
+    try { store.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
+  }
+
+  function $(sel) { return document.querySelector(sel); }
+  function setStatus(msg) {
+    const el = $('#vault-status');
+    if (el) el.textContent = msg;
+  }
+  function fmtTime(ts) {
+    const d = new Date(ts);
+    const p = (n) => String(n).padStart(2, '0');
+    return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) +
+      ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function dateStamp() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return '' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+  }
+
+  // ---------- ① 自動保存 ----------
+  // app.js 在每次重算後呼叫；debounce 避免拖曳／連打時洗版。
+  function autoSave(data) {
+    if (!data) return;
+    if (savedTimer) clearTimeout(savedTimer);
+    savedTimer = setTimeout(() => {
+      savedTimer = null;
+      const ok = writeJSON(KEY_SAVED, { v: 1, savedAt: Date.now(), data });
+      if (ok) setStatus('已自動保存 ' + fmtTime(Date.now()));
+    }, SAVE_DEBOUNCE_MS);
+  }
+  function readSaved() { return readJSON(KEY_SAVED, null); }
+
+  // ---------- ② 命盤庫 ----------
+  function readVault() {
+    const a = readJSON(KEY_VAULT, []);
+    return Array.isArray(a) ? a : [];
+  }
+  function writeVault(list) { return writeJSON(KEY_VAULT, list); }
+
+  function defaultName() {
+    // 預設名稱：出生年月日（collect 提供；取不到就用時間）
+    try {
+      const d = hooks.collect && hooks.collect();
+      if (d && d.birthDate) return d.birthDate;
+    } catch (e) { /* 忽略 */ }
+    return '命盤 ' + fmtTime(Date.now());
+  }
+
+  function saveChart(name, data) {
+    const list = readVault();
+    const trimmed = String(name == null ? '' : name).trim() || defaultName();
+    const existing = list.find((c) => c.name === trimmed);
+    const entry = {
+      id: existing ? existing.id
+        : 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: trimmed,
+      savedAt: Date.now(),
+      active: true,
+      data,
+    };
+    const next = list.filter((c) => c.id !== entry.id);
+    next.forEach((c) => { c.active = false; }); // 同時只有一張「當前」
+    next.unshift(entry);
+    if (next.length > MAX_CHARTS) next.length = MAX_CHARTS;
+    writeVault(next);
+    render();
+    return entry;
+  }
+
+  function deleteChart(id) {
+    writeVault(readVault().filter((c) => c.id !== id));
+    render();
+  }
+
+  function renameChart(id, name) {
+    const trimmed = String(name == null ? '' : name).trim();
+    if (!trimmed) return false;
+    const list = readVault();
+    const entry = list.find((c) => c.id === id);
+    if (!entry) return false;
+    entry.name = trimmed;
+    writeVault(list);
+    render();
+    return true;
+  }
+
+  // 載入某張命盤：標記 active 並回傳條目（app.js 負責把輸入套回欄位）。
+  function applyChart(id) {
+    const list = readVault();
+    const entry = list.find((c) => c.id === id);
+    if (!entry) return null;
+    list.forEach((c) => { c.active = c.id === id; });
+    writeVault(list);
+    render();
+    return entry;
+  }
+
+  // ---------- 命盤庫 UI ----------
+  function render() {
+    const ul = $('#vault-list');
+    if (!ul) return;
+    const list = readVault();
+    if (!list.length) {
+      ul.innerHTML = '<li class="vault-empty">還沒有儲存的命盤——按「另存新命盤」把目前輸入存起來。</li>';
+      return;
+    }
+    ul.innerHTML = list.map((c) => {
+      const badge = c.active ? '<span class="vault-badge">當前</span>' : '';
+      const meta = fmtTime(c.savedAt || 0);
+      return '<li class="vault-item' + (c.active ? ' active' : '') + '" data-id="' + c.id + '">' +
+        '<button type="button" class="vault-load" data-act="load" data-id="' + c.id + '">' +
+        '<span class="vault-name">' + escHtml(c.name) + '</span>' + badge +
+        '<span class="vault-meta">' + meta + '</span></button>' +
+        '<span class="vault-ops">' +
+        '<button type="button" data-act="ren" data-id="' + c.id + '" aria-label="重新命名">改</button>' +
+        '<button type="button" data-act="del" data-id="' + c.id + '" aria-label="刪除">刪</button>' +
+        '</span></li>';
+    }).join('');
+  }
+
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function openPanel() {
+    const panel = $('#vault-panel');
+    const back = $('#vault-backdrop');
+    render();
+    if (panel) panel.hidden = false;
+    if (back) back.hidden = false;
+  }
+  function closePanel() {
+    const panel = $('#vault-panel');
+    const back = $('#vault-backdrop');
+    if (panel) panel.hidden = true;
+    if (back) back.hidden = true;
+  }
+
+  // ---------- ③ 備份：匯出／匯入 ----------
+  function doDownload(blob, fname) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    setStatus('已匯出 ' + fname + '（瀏覽器已下載）');
+  }
+
+  function exportJSON() {
+    const payload = {
+      app: 'AstroChart',
+      v: 1,
+      exportedAt: new Date().toISOString(),
+      vault: readVault(),
+      saved: readSaved(),
+    };
+    let blob;
+    try {
+      blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    } catch (e) {
+      setStatus('匯出失敗：' + ((e && e.message) || e));
+      return;
+    }
+    const fname = 'astrochart-backup-' + dateStamp() + '.json';
+    // v1.9.1：立即給狀態回饋，避免「按了沒反應」；分享單失敗時降級走下載。
+    setStatus('正在準備匯出…');
+    // iOS Safari 優先走系統分享單（可直接存「檔案」或送到任意 App）；
+    // 其他環境或分享失敗時走下載。兩條路都不經伺服器。
+    let file = null;
+    try { file = new File([blob], fname, { type: 'application/json' }); } catch (e) { file = null; }
+    let canShareFiles = false;
+    try { canShareFiles = !!(file && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { canShareFiles = false; }
+    if (canShareFiles && typeof navigator.share === 'function') {
+      navigator.share({ files: [file], title: 'AstroChart 命盤備份' })
+        .then(() => setStatus('已叫出分享單，請選「存到「檔案」」'))
+        .catch((e) => {
+          // 使用者取消分享單：不重試；其他失敗（無分享目標、權限等）：降級下載。
+          if (e && e.name === 'AbortError') { setStatus('已取消匯出'); return; }
+          doDownload(blob, fname);
+        });
+      return;
+    }
+    doDownload(blob, fname);
+  }
+
+  // 匯入：只合併命盤庫（同 id 覆蓋）；不自動覆蓋當前自動保存，避免舊備份蓋掉新輸入。
+  function importJSON(text) {
+    let obj;
+    try { obj = JSON.parse(text); } catch (e) {
+      return { ok: false, msg: 'JSON 格式錯誤' };
+    }
+    if (!obj || obj.app !== 'AstroChart') {
+      return { ok: false, msg: '這不是 AstroChart 備份檔' };
+    }
+    const incoming = Array.isArray(obj.vault) ? obj.vault : [];
+    const list = readVault();
+    let added = 0;
+    let updated = 0;
+    for (const c of incoming) {
+      if (!c || typeof c.id !== 'string' || typeof c.name !== 'string' || !c.data || typeof c.data !== 'object') continue;
+      const i = list.findIndex((x) => x && x.id === c.id);
+      const entry = { id: c.id, name: c.name, savedAt: c.savedAt || Date.now(), active: false, data: c.data };
+      if (i >= 0) { list[i] = entry; updated += 1; } else { list.push(entry); added += 1; }
+    }
+    while (list.length > MAX_CHARTS) list.pop();
+    writeVault(list);
+    render();
+    return { ok: true, added, updated };
+  }
+
+  // ---------- 初始化（app.js 於啟動時呼叫一次） ----------
+  function init(userHooks) {
+    if (inited) return;
+    if (userHooks) hooks = Object.assign(hooks, userHooks);
+    const panel = $('#vault-panel');
+    if (!panel) return; // 單檔外殼沒有命盤庫 UI（例如舊版）就全部跳過
+    inited = true;
+
+    const btn = $('#btn-vault');
+    if (btn) btn.addEventListener('click', () => {
+      if (panel.hidden) openPanel(); else closePanel();
+    });
+    const close = $('#vault-close');
+    if (close) close.addEventListener('click', closePanel);
+    const back = $('#vault-backdrop');
+    if (back) back.addEventListener('click', closePanel);
+
+    const saveAs = $('#vault-save-as');
+    if (saveAs) saveAs.addEventListener('click', () => {
+      const data = hooks.collect ? hooks.collect() : null;
+      if (!data) { setStatus('取不到目前輸入，無法儲存'); return; }
+      const name = window.prompt('命盤名稱', defaultName());
+      if (name == null) return; // 取消
+      saveChart(name, data);
+      setStatus('已儲存「' + (String(name).trim() || defaultName()) + '」');
+    });
+
+    const exp = $('#vault-export');
+    if (exp) exp.addEventListener('click', exportJSON);
+
+    const imp = $('#vault-import');
+    const file = $('#vault-file');
+    if (imp && file) {
+      imp.addEventListener('click', () => file.click());
+      file.addEventListener('change', () => {
+        const f = file.files && file.files[0];
+        file.value = ''; // 同一檔案可重複選
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const r = importJSON(String(reader.result || ''));
+          setStatus(r.ok
+            ? '匯入完成：新增 ' + r.added + ' 張、更新 ' + r.updated + ' 張'
+            : '匯入失敗：' + r.msg);
+        };
+        reader.onerror = () => setStatus('匯入失敗：讀檔錯誤');
+        reader.readAsText(f);
+      });
+    }
+
+    // 清單事件委派：載入／改名／刪除
+    const ul = $('#vault-list');
+    if (ul) ul.addEventListener('click', (ev) => {
+      const btnEl = ev.target.closest('[data-act]');
+      if (!btnEl) return;
+      const id = btnEl.dataset.id;
+      const act = btnEl.dataset.act;
+      if (act === 'load') {
+        const entry = applyChart(id);
+        if (entry && hooks.apply) {
+          hooks.apply(entry.data);
+          setStatus('已載入「' + entry.name + '」');
+          closePanel();
+        }
+      } else if (act === 'ren') {
+        const list = readVault();
+        const entry = list.find((c) => c.id === id);
+        if (!entry) return;
+        const name = window.prompt('新名稱', entry.name);
+        if (name == null) return;
+        if (renameChart(id, name)) setStatus('已改名');
+      } else if (act === 'del') {
+        const list = readVault();
+        const entry = list.find((c) => c.id === id);
+        if (!entry) return;
+        if (window.confirm('刪除「' + entry.name + '」？（已匯出的備份不受影響）')) {
+          deleteChart(id);
+          setStatus('已刪除');
+        }
+      }
+    });
+
+    render();
+    const n = readVault().length;
+    setStatus(n ? '命盤庫：' + n + ' 張。輸入異動會自動保存，不上傳。'
+      : '自動保存開：輸入異動即存這台裝置，不上傳。');
+  }
+
+  window.AstroVault = {
+    init,
+    autoSave,
+    readSaved,
+    readVault,
+    saveChart,
+    applyChart,
+    deleteChart,
+    renameChart,
+    exportJSON,
+    importJSON,
+    openPanel,
+    closePanel,
+    render,
+  };
+})();
 
 // ===== js/engine/tarot.js（塔羅引擎） =====
 // 塔羅引擎（AstroChart HTML 移植，階段④）
@@ -4252,6 +4719,8 @@ function recalcBazi() {
       hour: state.baziSel.hour ?? undefined,
     });
     $('#bazi-fortune').innerHTML = renderFortuneSummary(f, chart); // v1.8.5：傳本命盤做大運／流年沖合刑害分析
+    // v1.9.0 命盤在地儲存：每次重算成功即自動保存目前輸入（vault 內部 debounce，只存這台裝置）
+    if (window.AstroVault) window.AstroVault.autoSave(collectVaultData());
   } catch (err) {
     $('#bazi-chart').innerHTML = '<p class="sub">八字計算失敗：' + ((err && err.message) || err) + '</p>';
     showFatal(err);
@@ -4261,6 +4730,56 @@ function recalcBazi() {
 // 八字選擇器狀態（階段③）：null＝跟隨當前年／月／時；點擊流年／流月／流日／流時膠囊釘選。
 // date＝{year,month,day}（釘選流日）；hour＝時辰索引 0..11（釘選流時）。
 state.baziSel = { year: null, monthIndex: null, date: null, hour: null };
+
+// ---------- v1.9.0 命盤在地儲存（命盤庫） ----------
+// collect：收集目前輸入（含八字釘選）；apply：把儲存的輸入套回欄位。
+// 兩函式注入 js/ui/vault.js；所有資料只存 localStorage／檔案分享，不上傳。
+function collectVaultData() {
+  const val = (id) => { const el = $('#' + id); return el ? el.value : ''; };
+  const chk = (id) => { const el = $('#' + id); return el ? !!el.checked : false; };
+  return {
+    birthDate: val('b-date'), birthTime: val('b-time'),
+    tz: val('b-tz'), loc: val('b-loc'), lat: val('b-lat'), lon: val('b-lon'),
+    house: val('b-house'), zodiac: val('b-zodiac'), ayanamsa: val('b-ayanamsa'),
+    orb: val('b-orb'), gender: val('b-gender'), zi: chk('b-zi'),
+    baziSel: {
+      year: state.baziSel.year ?? null,
+      monthIndex: state.baziSel.monthIndex ?? null,
+      date: state.baziSel.date ? { year: state.baziSel.date.year, month: state.baziSel.date.month, day: state.baziSel.date.day } : null,
+      hour: state.baziSel.hour ?? null,
+    },
+  };
+}
+
+function applyVaultData(data, doRecalc = true) {
+  if (!data || typeof data !== 'object') return;
+  const set = (id, v) => { const el = $('#' + id); if (el && v != null && v !== '') el.value = String(v); };
+  set('b-date', data.birthDate); set('b-time', data.birthTime);
+  set('b-tz', data.tz); set('b-loc', data.loc);
+  set('b-lat', data.lat); set('b-lon', data.lon);
+  set('b-house', data.house); set('b-zodiac', data.zodiac);
+  set('b-ayanamsa', data.ayanamsa); set('b-orb', data.orb);
+  set('b-gender', data.gender);
+  const ziEl = $('#b-zi');
+  if (ziEl) ziEl.checked = !!data.zi;
+  const sel = data.baziSel || {};
+  state.baziSel = {
+    year: sel.year ?? null,
+    monthIndex: sel.monthIndex ?? null,
+    date: (sel.date && sel.date.year) ? { year: sel.date.year, month: sel.date.month, day: sel.date.day } : null,
+    hour: sel.hour ?? null,
+  };
+  if (doRecalc) recalcAll();
+}
+
+function initVault() {
+  const V = window.AstroVault;
+  if (!V) return; // 舊版外殼沒有 vault.js 就跳過
+  V.init({ collect: collectVaultData, apply: (d) => applyVaultData(d, true) });
+  // 還原：有自動保存就直接把輸入套回欄位（start() 最後的 recalcAll 會用還原值運算）
+  const s = V.readSaved();
+  if (s && s.data) applyVaultData(s.data, false);
+}
 
 // 塔羅（階段④）：抽牌流程 — 讀問題與牌陣 → 洗牌抽牌 → 渲染到 #tarot-result。
 function drawTarot() {
@@ -4628,6 +5147,8 @@ const App = {
     for (const id of ['b-date', 'b-time', 'b-tz', 'b-lat', 'b-lon', 'b-house', 'b-zodiac', 'b-ayanamsa', 'b-orb', 'b-gender', 'b-zi']) {
       $('#' + id).addEventListener('change', recalcAll);
     }
+    // v1.9.0：命盤庫初始化（還原自動保存的輸入＋接線命盤庫 UI）
+    initVault();
     recalcAll();
     runSelfTest();
     applyFont();
