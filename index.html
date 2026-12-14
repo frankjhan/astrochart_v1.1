@@ -458,8 +458,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.16</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.16（2026-12-13）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.21</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.21（2026-12-13）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -630,6 +630,11 @@ tr:last-child td { border-bottom: none; }
     </div>
     <div class="sub">此區需要網路。部分影片禁止嵌入，若下方空白請改用「新視窗開啟」。</div>
     <div class="panel" id="yt-frame-host"><p class="sub">貼上 YouTube 網址後按「載入影片」（或直接按 Enter）。</p></div>
+    <div class="row" style="margin-top:10px;">
+      <div class="field"><label for="yt-url2">影片網址 2</label><input type="url" id="yt-url2" placeholder="https://www.youtube.com/watch?v=..."></div>
+      <div class="field"><label>　</label><div class="btn-row"><button id="btn-yt-load2">載入影片</button><a class="ghost btn-link" id="yt-open2" href="https://m.youtube.com" target="_blank" rel="noopener">新視窗開啟</a></div></div>
+    </div>
+    <div class="panel" id="yt-frame-host2"><p class="sub">第二個播放器：可同時看另一支影片——貼上 YouTube 網址後按「載入影片」（或直接按 Enter）。</p></div>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
        上線時還原此 section＋nav 按鈕＋副標「名人」即可；app.js 接線已做元素存在 guards） -->
@@ -3900,6 +3905,7 @@ function youtubeUrlOf(raw) {
 
 // 從各種網址抽出影片編號（watch?v＝／youtu.be／shorts／live／embed／v＝）；
 // 非影片頁（頻道、首頁、只帶 ?si= 等）回傳 null。
+// v1.9.20：回退至 v1.9.16 原貌（移除 v1.9.18 加入的 youtube-nocookie.com 辨識）。
 function youtubeVideoId(raw) {
   const s = String(raw == null ? '' : raw);
   const m = s.match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
@@ -3921,6 +3927,7 @@ function renderYoutubeFrame(embedUrl) {
     'allowfullscreen referrerpolicy="strict-origin-when-cross-origin" ' +
     'style="width:100%;height:240px;border:0;background:#000;border-radius:8px;"></iframe>';
 }
+
 
 
 // ===== js/ui/celebrity-data.js（同月同日生日名人內建靜態清單） =====
@@ -5459,21 +5466,27 @@ function renderCelebrity() {
 
 // YouTube（階段④尾巴）：讀網址 → youtubeVideoId 認影片編號 → iframe 嵌入＋「新視窗開啟」備援。
 // 無編號（頻道頁／首頁／只帶 ?si=）時不嵌 iframe（會被 YouTube 拒絕連線），改顯示提示。
-function loadYoutube() {
-  const raw = $('#yt-url').value;
+// v1.9.20：回退至 v1.9.16 原貌（使用者裁示）——移除 v1.9.17～19 的統一／雙播放器、
+// Twitch 嵌入與一般網頁嵌入；只認 YouTube 單一影片、嵌 www.youtube.com/embed。
+// v1.9.21：使用者要求「多一個欄位、兩支同時看」→同一邏輯參數化為 loadYoutubeInto()，
+// 加第二播放器（#yt-url2／#btn-yt-load2／#yt-frame-host2／#yt-open2）。
+function loadYoutubeInto(inputSel, hostSel, openSel) {
+  const raw = $(inputSel).value;
   const url = youtubeUrlOf(raw);
   const id = youtubeVideoId(raw) || youtubeVideoId(url);
   if (!id) {
-    $('#yt-frame-host').innerHTML =
+    $(hostSel).innerHTML =
       '<p class="sub">❌ 找不到影片編號。請貼「單一影片」的網址（含 ' +
       '<code>v=</code>、<code>youtu.be/</code> 或 <code>shorts/</code>），頻道頁或首頁無法嵌入。</p>';
-    $('#yt-open').href = url;
+    $(openSel).href = url;
     return;
   }
-  $('#yt-frame-host').innerHTML = renderYoutubeFrame('https://www.youtube.com/embed/' + id) +
+  $(hostSel).innerHTML = renderYoutubeFrame('https://www.youtube.com/embed/' + id) +
     '<p class="sub" style="margin-top:6px;">若影片空白＝創作者禁止嵌入，請用「新視窗開啟」。</p>';
-  $('#yt-open').href = url;
+  $(openSel).href = url;
 }
+function loadYoutube() { loadYoutubeInto('#yt-url', '#yt-frame-host', '#yt-open'); }
+function loadYoutube2() { loadYoutubeInto('#yt-url2', '#yt-frame-host2', '#yt-open2'); }
 
 function recalcAll() {
   updateDstHint(); // v1.9.11：出生欄位或時區一變，DST 提示立即更新（不依賴重算成功）
@@ -5708,9 +5721,11 @@ const App = {
     $('#btn-tarot-copy').addEventListener('click', () => copyTarotLast($('#btn-tarot-copy')));
     // v1.9.10：八字「複製命盤時辰」鈕（日界規則旁；重算成功後才啟用）
     $('#btn-bazi-copy').addEventListener('click', () => copyBaziPillars($('#btn-bazi-copy')));
-    // YouTube（階段④尾巴）：載入鈕＋輸入框 Enter 同效果
+    // YouTube（階段④尾巴）：載入鈕＋輸入框 Enter 同效果；v1.9.21 第二播放器相同接線
     $('#btn-yt-load').addEventListener('click', loadYoutube);
     $('#yt-url').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') loadYoutube(); });
+    $('#btn-yt-load2').addEventListener('click', loadYoutube2);
+    $('#yt-url2').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') loadYoutube2(); });
     // 名人查詢（靜態內建清單，v1.7.0 暫緩：HTML 未含名人分頁時略過接線）
     if ($('#btn-cel-lookup')) {
       $('#btn-cel-lookup').addEventListener('click', loadCelebrity);
