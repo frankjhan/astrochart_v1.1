@@ -467,8 +467,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.25</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.25（2026-12-15）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.26</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.26（2026-12-15）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -649,7 +649,7 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
     <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
-    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。</div>
+    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。</div>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
        上線時還原此 section＋nav 按鈕＋副標「名人」即可；app.js 接線已做元素存在 guards） -->
@@ -3900,8 +3900,10 @@ function youtubeUrlOf(raw) {
     const id = u.searchParams.get('v');
     if (id) {
       const t = u.searchParams.get('t');
+      const list = u.searchParams.get('list'); // v1.9.26：播放清單參數保留（新視窗開啟仍能接續播放）
       return 'https://m.youtube.com/watch?v=' + encodeURIComponent(id) +
-        (t ? '&t=' + encodeURIComponent(t) : '');
+        (t ? '&t=' + encodeURIComponent(t) : '') +
+        (list ? '&list=' + encodeURIComponent(list) : '');
     }
     const host = u.hostname.toLowerCase();
     if (host.startsWith('www.') || host.startsWith('music.')) {
@@ -3916,6 +3918,15 @@ function youtubeUrlOf(raw) {
     return 'https://m.youtube.com/watch?v=' + vm[1] + (tm ? '&t=' + tm[1] : '');
   }
   return s;
+}
+
+// v1.9.26：抽出播放清單編號（任何含 ?list＝／&list＝ 參數的 YouTube 網址）；
+//          沒有清單參數回傳 null。清單嵌入走 embed/videoseries?list＝…，
+//          YouTube 播放器會原生一支播完自動接下一支（連續播放）。
+function youtubePlaylistId(raw) {
+  const s = String(raw == null ? '' : raw);
+  const m = s.match(/[?&]list=([A-Za-z0-9_-]{4,})/);
+  return m ? m[1] : null;
 }
 
 // 從各種網址抽出影片編號（watch?v＝／youtu.be／shorts／live／embed／v＝）；
@@ -5489,14 +5500,23 @@ function renderCelebrity() {
 // v1.9.24：使用者要求再加第三播放器（#yt-url3／#btn-yt-load3／#yt-frame-host3／#yt-open3）。
 // v1.9.25：移除播放器下方「若影片空白＝創作者禁止嵌入…」提示（使用者要求不要顯示；
 //           分頁最下方的說明文字保留；輸入欄標籤與間距壓縮見 build-single.mjs SHELL）。
+// v1.9.26：播放清單支援（使用者要求「連續播放」）——網址帶 list＝參數且無單一影片編號時，
+//           嵌 embed/videoseries?list＝…&autoplay＝1，YouTube 播放器原生接續播放。
 function loadYoutubeInto(inputSel, hostSel, openSel) {
   const raw = $(inputSel).value;
   const url = youtubeUrlOf(raw);
   const id = youtubeVideoId(raw) || youtubeVideoId(url);
+  const playlist = id ? null : (youtubePlaylistId(raw) || youtubePlaylistId(url));
+  if (!id && playlist) {
+    $(hostSel).innerHTML = renderYoutubeFrame(
+      'https://www.youtube.com/embed/videoseries?list=' + encodeURIComponent(playlist) + '&autoplay=1');
+    $(openSel).href = url;
+    return;
+  }
   if (!id) {
     $(hostSel).innerHTML =
-      '<p class="sub">❌ 找不到影片編號。請貼「單一影片」的網址（含 ' +
-      '<code>v=</code>、<code>youtu.be/</code> 或 <code>shorts/</code>），頻道頁或首頁無法嵌入。</p>';
+      '<p class="sub">❌ 找不到影片編號。請貼「單一影片」或「播放清單」的網址（含 ' +
+      '<code>v=</code>、<code>youtu.be/</code>、<code>shorts/</code> 或 <code>list=</code>），頻道頁或首頁無法嵌入。</p>';
     $(openSel).href = url;
     return;
   }
