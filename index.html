@@ -93,7 +93,8 @@ h1 { margin: 0; font-size: 18px; }
 }
 .field .chk input { width: 16px; height: 16px; }
 .field input,
-.field select {
+.field select,
+.field textarea {
   font-size: 15px;
   padding: 7px 8px;
   border: 1px solid var(--line);
@@ -467,8 +468,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.27</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.27（2026-12-15）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.29</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.29（2026-12-15）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -633,6 +634,11 @@ tr:last-child td { border-bottom: none; }
     <div class="panel" id="tarot-result"><p class="sub">填寫問題（可留空）、選擇牌陣後按「抽牌」。每次抽牌都會重新洗牌，每張牌獨立 50% 逆位。</p></div>
   </section>
   <section id="tab-video" class="hidden">
+    <!-- v1.9.29：批次輸入列——貼最多 3 個網址（一行一個）＋「帶入載入」鈕一次帶入三個播放器並同時載入 -->
+    <div class="row" style="margin:0 0 6px;">
+      <div class="field"><textarea id="yt-batch" rows="3" aria-label="批次網址（一行一個，最多三個）" placeholder="最多貼 3 個網址，一行一個"></textarea></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-batch" title="帶入三個播放器並一次載入" aria-label="帶入三個播放器並一次載入">帶入載入</button></div></div>
+    </div>
     <!-- v1.9.25：輸入欄標籤移除（aria-label 保留無障礙名稱）、三播放器上下間距壓到極限（列 margin:0、host 僅留左右內距） -->
     <div class="row" style="margin:0;">
       <div class="field"><input type="url" id="yt-url" aria-label="影片網址" placeholder="https://www.youtube.com/watch?v=..."></div>
@@ -649,7 +655,7 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
     <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
-    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。</div>
+    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。</div>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
        上線時還原此 section＋nav 按鈕＋副標「名人」即可；app.js 接線已做元素存在 guards） -->
@@ -5504,6 +5510,24 @@ function renderCelebrity() {
 //           嵌 embed/videoseries?list＝…&autoplay＝1，YouTube 播放器原生接續播放。
 // v1.9.27：單一影片＋清單並存（例：watch?v＝…&list＝RD… 電台網址）改嵌
 //           embed/{影片}?list＝…&autoplay＝1——從貼的那支起播、順著清單連續播放。
+// v1.9.28：記住上次載入的網址（localStorage，三個播放器各一鍵）——成功載入時存、
+//           開機時回填輸入欄（不自動嵌 iframe，避免開機連網；按 ▶ 或 Enter 即載入）。
+const YT_LAST_KEY_PREFIX = 'astrochart-ytlast:';
+function saveYoutubeLast(inputSel, raw) {
+  const s = String(raw == null ? '' : raw).trim();
+  try {
+    if (s) localStorage.setItem(YT_LAST_KEY_PREFIX + inputSel, s);
+    else localStorage.removeItem(YT_LAST_KEY_PREFIX + inputSel);
+  } catch (e) { /* localStorage 不可用（極舊環境）不影響本次使用 */ }
+}
+function restoreYoutubeInputs() {
+  for (const sel of ['#yt-url', '#yt-url2', '#yt-url3']) {
+    try {
+      const saved = localStorage.getItem(YT_LAST_KEY_PREFIX + sel);
+      if (saved) $(sel).value = saved;
+    } catch (e) { /* 忽略 */ }
+  }
+}
 function loadYoutubeInto(inputSel, hostSel, openSel) {
   const raw = $(inputSel).value;
   const url = youtubeUrlOf(raw);
@@ -5513,6 +5537,7 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
     $(hostSel).innerHTML = renderYoutubeFrame(
       'https://www.youtube.com/embed/videoseries?list=' + encodeURIComponent(playlist) + '&autoplay=1');
     $(openSel).href = url;
+    saveYoutubeLast(inputSel, raw); // v1.9.28
     return;
   }
   if (!id) {
@@ -5520,16 +5545,33 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
       '<p class="sub">❌ 找不到影片編號。請貼「單一影片」或「播放清單」的網址（含 ' +
       '<code>v=</code>、<code>youtu.be/</code>、<code>shorts/</code> 或 <code>list=</code>），頻道頁或首頁無法嵌入。</p>';
     $(openSel).href = url;
+    if (!String(raw).trim()) saveYoutubeLast(inputSel, ''); // v1.9.28：清空輸入欄＝清掉記住值
     return;
   }
   const embed = 'https://www.youtube.com/embed/' + id +
     (playlist ? '?list=' + encodeURIComponent(playlist) + '&autoplay=1' : '');
   $(hostSel).innerHTML = renderYoutubeFrame(embed);
   $(openSel).href = url;
+  saveYoutubeLast(inputSel, raw); // v1.9.28
 }
 function loadYoutube() { loadYoutubeInto('#yt-url', '#yt-frame-host', '#yt-open'); }
 function loadYoutube2() { loadYoutubeInto('#yt-url2', '#yt-frame-host2', '#yt-open2'); }
 function loadYoutube3() { loadYoutubeInto('#yt-url3', '#yt-frame-host3', '#yt-open3'); }
+
+// v1.9.29：批次帶入（使用者要求）——#yt-batch 貼最多 3 個網址（一行一個），
+//           「帶入載入」依序填進 #yt-url／2／3 並各呼叫 loadYoutubeInto() 同時載入；
+//           超過 3 行忽略、空行跳過；成功載入的網址仍由 v1.9.28 機制個別記住。
+function loadYoutubeBatch() {
+  const lines = ($('#yt-batch').value || '').split(/\r?\n/)
+    .map((s) => s.trim()).filter(Boolean).slice(0, 3);
+  const sels = ['#yt-url', '#yt-url2', '#yt-url3'];
+  const hosts = ['#yt-frame-host', '#yt-frame-host2', '#yt-frame-host3'];
+  const opens = ['#yt-open', '#yt-open2', '#yt-open3'];
+  for (let i = 0; i < lines.length; i++) {
+    $(sels[i]).value = lines[i];
+    loadYoutubeInto(sels[i], hosts[i], opens[i]);
+  }
+}
 
 function recalcAll() {
   updateDstHint(); // v1.9.11：出生欄位或時區一變，DST 提示立即更新（不依賴重算成功）
@@ -5771,6 +5813,7 @@ const App = {
     $('#yt-url2').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') loadYoutube2(); });
     $('#btn-yt-load3').addEventListener('click', loadYoutube3);
     $('#yt-url3').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') loadYoutube3(); });
+    $('#btn-yt-batch').addEventListener('click', loadYoutubeBatch); // v1.9.29 批次帶入
     // 名人查詢（靜態內建清單，v1.7.0 暫緩：HTML 未含名人分頁時略過接線）
     if ($('#btn-cel-lookup')) {
       $('#btn-cel-lookup').addEventListener('click', loadCelebrity);
@@ -5801,6 +5844,7 @@ const App = {
     }
     // v1.9.0：命盤庫初始化（還原自動保存的輸入＋接線命盤庫 UI）
     initVault();
+    restoreYoutubeInputs(); // v1.9.28：回填上次載入的影片網址（只填輸入欄、不自動播放）
     recalcAll();
     runSelfTest();
     applyFont();
