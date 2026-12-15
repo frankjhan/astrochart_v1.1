@@ -116,6 +116,15 @@ button {
 button.ghost { background: var(--chip); color: var(--fg); }
 button:disabled { opacity: 0.45; cursor: default; }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+/* v1.9.22：影片分頁圖示鈕（▶載入影片／↗新視窗開啟），壓縮橫向空間；id 與接線不變 */
+button.icon-btn,
+a.btn-link.icon-btn {
+  min-width: 40px;
+  padding: 8px 12px;
+  font-size: 16px;
+  line-height: 1;
+  text-align: center;
+}
 a.btn-link {
   display: inline-block;
   font-size: 15px;
@@ -458,8 +467,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.21</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.21（2026-12-13）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.24</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.24（2026-12-13）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -626,15 +635,20 @@ tr:last-child td { border-bottom: none; }
   <section id="tab-video" class="hidden">
     <div class="row">
       <div class="field"><label for="yt-url">影片網址</label><input type="url" id="yt-url" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><label>　</label><div class="btn-row"><button id="btn-yt-load">載入影片</button><a class="ghost btn-link" id="yt-open" href="https://m.youtube.com" target="_blank" rel="noopener">新視窗開啟</a></div></div>
+      <div class="field"><label>　</label><div class="btn-row"><button id="btn-yt-load" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
-    <div class="sub">此區需要網路。部分影片禁止嵌入，若下方空白請改用「新視窗開啟」。</div>
-    <div class="panel" id="yt-frame-host"><p class="sub">貼上 YouTube 網址後按「載入影片」（或直接按 Enter）。</p></div>
+    <div class="panel" id="yt-frame-host"></div>
     <div class="row" style="margin-top:10px;">
       <div class="field"><label for="yt-url2">影片網址 2</label><input type="url" id="yt-url2" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><label>　</label><div class="btn-row"><button id="btn-yt-load2">載入影片</button><a class="ghost btn-link" id="yt-open2" href="https://m.youtube.com" target="_blank" rel="noopener">新視窗開啟</a></div></div>
+      <div class="field"><label>　</label><div class="btn-row"><button id="btn-yt-load2" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open2" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
-    <div class="panel" id="yt-frame-host2"><p class="sub">第二個播放器：可同時看另一支影片——貼上 YouTube 網址後按「載入影片」（或直接按 Enter）。</p></div>
+    <div class="panel" id="yt-frame-host2"></div>
+    <div class="row" style="margin-top:10px;">
+      <div class="field"><label for="yt-url3">影片網址 3</label><input type="url" id="yt-url3" placeholder="https://www.youtube.com/watch?v=..."></div>
+      <div class="field"><label>　</label><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
+    </div>
+    <div class="panel" id="yt-frame-host3"></div>
+    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。</div>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
        上線時還原此 section＋nav 按鈕＋副標「名人」即可；app.js 接線已做元素存在 guards） -->
@@ -5470,6 +5484,8 @@ function renderCelebrity() {
 // Twitch 嵌入與一般網頁嵌入；只認 YouTube 單一影片、嵌 www.youtube.com/embed。
 // v1.9.21：使用者要求「多一個欄位、兩支同時看」→同一邏輯參數化為 loadYoutubeInto()，
 // 加第二播放器（#yt-url2／#btn-yt-load2／#yt-frame-host2／#yt-open2）。
+// v1.9.22：按鈕改圖示（▶載入／↗新視窗開啟，id 不變）、提示文字移到兩播放器下方（使用者要求）。
+// v1.9.24：使用者要求再加第三播放器（#yt-url3／#btn-yt-load3／#yt-frame-host3／#yt-open3）。
 function loadYoutubeInto(inputSel, hostSel, openSel) {
   const raw = $(inputSel).value;
   const url = youtubeUrlOf(raw);
@@ -5482,11 +5498,12 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
     return;
   }
   $(hostSel).innerHTML = renderYoutubeFrame('https://www.youtube.com/embed/' + id) +
-    '<p class="sub" style="margin-top:6px;">若影片空白＝創作者禁止嵌入，請用「新視窗開啟」。</p>';
+    '<p class="sub" style="margin-top:6px;">若影片空白＝創作者禁止嵌入，請按 ↗（新視窗開啟）。</p>';
   $(openSel).href = url;
 }
 function loadYoutube() { loadYoutubeInto('#yt-url', '#yt-frame-host', '#yt-open'); }
 function loadYoutube2() { loadYoutubeInto('#yt-url2', '#yt-frame-host2', '#yt-open2'); }
+function loadYoutube3() { loadYoutubeInto('#yt-url3', '#yt-frame-host3', '#yt-open3'); }
 
 function recalcAll() {
   updateDstHint(); // v1.9.11：出生欄位或時區一變，DST 提示立即更新（不依賴重算成功）
@@ -5726,6 +5743,8 @@ const App = {
     $('#yt-url').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') loadYoutube(); });
     $('#btn-yt-load2').addEventListener('click', loadYoutube2);
     $('#yt-url2').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') loadYoutube2(); });
+    $('#btn-yt-load3').addEventListener('click', loadYoutube3);
+    $('#yt-url3').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') loadYoutube3(); });
     // 名人查詢（靜態內建清單，v1.7.0 暫緩：HTML 未含名人分頁時略過接線）
     if ($('#btn-cel-lookup')) {
       $('#btn-cel-lookup').addEventListener('click', loadCelebrity);
