@@ -467,8 +467,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.26</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.26（2026-12-15）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.27</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.27（2026-12-15）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -5502,11 +5502,13 @@ function renderCelebrity() {
 //           分頁最下方的說明文字保留；輸入欄標籤與間距壓縮見 build-single.mjs SHELL）。
 // v1.9.26：播放清單支援（使用者要求「連續播放」）——網址帶 list＝參數且無單一影片編號時，
 //           嵌 embed/videoseries?list＝…&autoplay＝1，YouTube 播放器原生接續播放。
+// v1.9.27：單一影片＋清單並存（例：watch?v＝…&list＝RD… 電台網址）改嵌
+//           embed/{影片}?list＝…&autoplay＝1——從貼的那支起播、順著清單連續播放。
 function loadYoutubeInto(inputSel, hostSel, openSel) {
   const raw = $(inputSel).value;
   const url = youtubeUrlOf(raw);
   const id = youtubeVideoId(raw) || youtubeVideoId(url);
-  const playlist = id ? null : (youtubePlaylistId(raw) || youtubePlaylistId(url));
+  const playlist = youtubePlaylistId(raw) || youtubePlaylistId(url);
   if (!id && playlist) {
     $(hostSel).innerHTML = renderYoutubeFrame(
       'https://www.youtube.com/embed/videoseries?list=' + encodeURIComponent(playlist) + '&autoplay=1');
@@ -5520,7 +5522,9 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
     $(openSel).href = url;
     return;
   }
-  $(hostSel).innerHTML = renderYoutubeFrame('https://www.youtube.com/embed/' + id);
+  const embed = 'https://www.youtube.com/embed/' + id +
+    (playlist ? '?list=' + encodeURIComponent(playlist) + '&autoplay=1' : '');
+  $(hostSel).innerHTML = renderYoutubeFrame(embed);
   $(openSel).href = url;
 }
 function loadYoutube() { loadYoutubeInto('#yt-url', '#yt-frame-host', '#yt-open'); }
