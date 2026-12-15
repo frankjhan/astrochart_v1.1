@@ -467,8 +467,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.24</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.24（2026-12-13）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.25</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.25（2026-12-15）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -633,21 +633,22 @@ tr:last-child td { border-bottom: none; }
     <div class="panel" id="tarot-result"><p class="sub">填寫問題（可留空）、選擇牌陣後按「抽牌」。每次抽牌都會重新洗牌，每張牌獨立 50% 逆位。</p></div>
   </section>
   <section id="tab-video" class="hidden">
-    <div class="row">
-      <div class="field"><label for="yt-url">影片網址</label><input type="url" id="yt-url" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><label>　</label><div class="btn-row"><button id="btn-yt-load" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
+    <!-- v1.9.25：輸入欄標籤移除（aria-label 保留無障礙名稱）、三播放器上下間距壓到極限（列 margin:0、host 僅留左右內距） -->
+    <div class="row" style="margin:0;">
+      <div class="field"><input type="url" id="yt-url" aria-label="影片網址" placeholder="https://www.youtube.com/watch?v=..."></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-load" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
-    <div class="panel" id="yt-frame-host"></div>
-    <div class="row" style="margin-top:10px;">
-      <div class="field"><label for="yt-url2">影片網址 2</label><input type="url" id="yt-url2" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><label>　</label><div class="btn-row"><button id="btn-yt-load2" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open2" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
+    <div class="panel" id="yt-frame-host" style="padding:0 12px;"></div>
+    <div class="row" style="margin:0;">
+      <div class="field"><input type="url" id="yt-url2" aria-label="影片網址 2" placeholder="https://www.youtube.com/watch?v=..."></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-load2" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open2" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
-    <div class="panel" id="yt-frame-host2"></div>
-    <div class="row" style="margin-top:10px;">
-      <div class="field"><label for="yt-url3">影片網址 3</label><input type="url" id="yt-url3" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><label>　</label><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
+    <div class="panel" id="yt-frame-host2" style="padding:0 12px;"></div>
+    <div class="row" style="margin:0;">
+      <div class="field"><input type="url" id="yt-url3" aria-label="影片網址 3" placeholder="https://www.youtube.com/watch?v=..."></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
-    <div class="panel" id="yt-frame-host3"></div>
+    <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
     <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。</div>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
@@ -5486,6 +5487,8 @@ function renderCelebrity() {
 // 加第二播放器（#yt-url2／#btn-yt-load2／#yt-frame-host2／#yt-open2）。
 // v1.9.22：按鈕改圖示（▶載入／↗新視窗開啟，id 不變）、提示文字移到兩播放器下方（使用者要求）。
 // v1.9.24：使用者要求再加第三播放器（#yt-url3／#btn-yt-load3／#yt-frame-host3／#yt-open3）。
+// v1.9.25：移除播放器下方「若影片空白＝創作者禁止嵌入…」提示（使用者要求不要顯示；
+//           分頁最下方的說明文字保留；輸入欄標籤與間距壓縮見 build-single.mjs SHELL）。
 function loadYoutubeInto(inputSel, hostSel, openSel) {
   const raw = $(inputSel).value;
   const url = youtubeUrlOf(raw);
@@ -5497,8 +5500,7 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
     $(openSel).href = url;
     return;
   }
-  $(hostSel).innerHTML = renderYoutubeFrame('https://www.youtube.com/embed/' + id) +
-    '<p class="sub" style="margin-top:6px;">若影片空白＝創作者禁止嵌入，請按 ↗（新視窗開啟）。</p>';
+  $(hostSel).innerHTML = renderYoutubeFrame('https://www.youtube.com/embed/' + id);
   $(openSel).href = url;
 }
 function loadYoutube() { loadYoutubeInto('#yt-url', '#yt-frame-host', '#yt-open'); }
