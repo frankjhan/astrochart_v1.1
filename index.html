@@ -468,8 +468,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.29</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.29（2026-12-15）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.30</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋影片 ・ v1.9.30（2026-12-15）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -639,6 +639,11 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><textarea id="yt-batch" rows="3" aria-label="批次網址（一行一個，最多三個）" placeholder="最多貼 3 個網址，一行一個"></textarea></div>
       <div class="field"><div class="btn-row"><button id="btn-yt-batch" title="帶入三個播放器並一次載入" aria-label="帶入三個播放器並一次載入">帶入載入</button></div></div>
     </div>
+    <!-- v1.9.30：字幕列——所選播放器的嵌入網址加 cc_load_policy=1&cc_lang_pref＝zh-Hant（播放器原生字幕）；設定存 localStorage -->
+    <div class="row" style="margin:0 0 6px;">
+      <div class="field"><label for="yt-cc-sel">字幕（播放器）</label><select id="yt-cc-sel"><option value="#yt-url">1</option><option value="#yt-url2">2</option><option value="#yt-url3">3</option></select></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-cc" title="切換所選播放器的字幕（已載入則立即重新嵌入）">顯示字幕</button></div></div>
+    </div>
     <!-- v1.9.25：輸入欄標籤移除（aria-label 保留無障礙名稱）、三播放器上下間距壓到極限（列 margin:0、host 僅留左右內距） -->
     <div class="row" style="margin:0;">
       <div class="field"><input type="url" id="yt-url" aria-label="影片網址" placeholder="https://www.youtube.com/watch?v=..."></div>
@@ -655,7 +660,7 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
     <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
-    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。</div>
+    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。</div>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
        上線時還原此 section＋nav 按鈕＋副標「名人」即可；app.js 接線已做元素存在 guards） -->
@@ -5528,14 +5533,52 @@ function restoreYoutubeInputs() {
     } catch (e) { /* 忽略 */ }
   }
 }
+// v1.9.30：字幕（使用者要求「新增一欄顯示字幕、指定一個影片」）——每個播放器各存一個
+//           字幕開關（localStorage）；開時嵌入網址加 cc_load_policy=1&cc_lang_pref＝zh-Hant
+//           （YouTube 播放器原生字幕；該影片需有字幕軌或自動字幕才顯示）。
+const YT_CC_KEY_PREFIX = 'astrochart-ytcc:';
+const YT_CC_PARAMS = 'cc_load_policy=1&cc_lang_pref=zh-Hant';
+function ccOn(sel) {
+  try { return localStorage.getItem(YT_CC_KEY_PREFIX + sel) === '1'; } catch (e) { return false; }
+}
+function setCc(sel, on) {
+  try {
+    if (on) localStorage.setItem(YT_CC_KEY_PREFIX + sel, '1');
+    else localStorage.removeItem(YT_CC_KEY_PREFIX + sel);
+  } catch (e) { /* 忽略 */ }
+}
+function withCc(embed) {
+  return embed + (embed.indexOf('?') >= 0 ? '&' : '?') + YT_CC_PARAMS;
+}
+function refreshYoutubeCc() {
+  const sel = $('#yt-cc-sel') ? $('#yt-cc-sel').value : '#yt-url';
+  $('#btn-yt-cc').textContent = ccOn(sel) ? '關閉字幕' : '顯示字幕';
+}
+function toggleYoutubeCc() {
+  const sel = $('#yt-cc-sel').value;
+  const on = !ccOn(sel);
+  setCc(sel, on);
+  refreshYoutubeCc();
+  // 已載入→立即改 iframe src（加／移除字幕參數；YouTube 會從頭播放）
+  const hosts = { '#yt-url': '#yt-frame-host', '#yt-url2': '#yt-frame-host2', '#yt-url3': '#yt-frame-host3' };
+  const f = $(hosts[sel]).querySelector('iframe');
+  if (f) {
+    const base = f.getAttribute('src')
+      .replace(/([?&])cc_load_policy=1&cc_lang_pref=[^&]*&?/, '$1')
+      .replace(/[?&]$/, '');
+    f.setAttribute('src', on ? withCc(base) : base);
+  }
+}
 function loadYoutubeInto(inputSel, hostSel, openSel) {
   const raw = $(inputSel).value;
   const url = youtubeUrlOf(raw);
   const id = youtubeVideoId(raw) || youtubeVideoId(url);
   const playlist = youtubePlaylistId(raw) || youtubePlaylistId(url);
   if (!id && playlist) {
-    $(hostSel).innerHTML = renderYoutubeFrame(
-      'https://www.youtube.com/embed/videoseries?list=' + encodeURIComponent(playlist) + '&autoplay=1');
+    let embed = 'https://www.youtube.com/embed/videoseries?list=' +
+      encodeURIComponent(playlist) + '&autoplay=1';
+    if (ccOn(inputSel)) embed = withCc(embed); // v1.9.30
+    $(hostSel).innerHTML = renderYoutubeFrame(embed);
     $(openSel).href = url;
     saveYoutubeLast(inputSel, raw); // v1.9.28
     return;
@@ -5548,8 +5591,9 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
     if (!String(raw).trim()) saveYoutubeLast(inputSel, ''); // v1.9.28：清空輸入欄＝清掉記住值
     return;
   }
-  const embed = 'https://www.youtube.com/embed/' + id +
+  let embed = 'https://www.youtube.com/embed/' + id +
     (playlist ? '?list=' + encodeURIComponent(playlist) + '&autoplay=1' : '');
+  if (ccOn(inputSel)) embed = withCc(embed); // v1.9.30
   $(hostSel).innerHTML = renderYoutubeFrame(embed);
   $(openSel).href = url;
   saveYoutubeLast(inputSel, raw); // v1.9.28
@@ -5814,6 +5858,9 @@ const App = {
     $('#btn-yt-load3').addEventListener('click', loadYoutube3);
     $('#yt-url3').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') loadYoutube3(); });
     $('#btn-yt-batch').addEventListener('click', loadYoutubeBatch); // v1.9.29 批次帶入
+    $('#btn-yt-cc').addEventListener('click', toggleYoutubeCc); // v1.9.30 字幕切換
+    $('#yt-cc-sel').addEventListener('change', refreshYoutubeCc); // v1.9.30 換播放器時更新鈕文字
+    refreshYoutubeCc(); // v1.9.30：開機依 localStorage 顯示鈕文字
     // 名人查詢（靜態內建清單，v1.7.0 暫緩：HTML 未含名人分頁時略過接線）
     if ($('#btn-cel-lookup')) {
       $('#btn-cel-lookup').addEventListener('click', loadCelebrity);
