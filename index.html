@@ -55,6 +55,10 @@ body {
   line-height: 1.5;
 }
 header { padding: 12px 16px 10px; background: var(--card); border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+/* v1.9.34：全黑模式（只聽聲音）——固定黑色遮罩蓋住整個畫面；遮罩本身是元素，輕觸即恢復畫面 */
+#blackout { position: fixed; inset: 0; z-index: 99999; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: #000; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#blackout[hidden] { display: none; }
+html.blackout-on, html.blackout-on body { overflow: hidden; overscroll-behavior: none; background: #000; }
 .head-text { flex: 1 1 220px; min-width: 0; }
 /* v1.9.2：標題列右上角工具區（字級／黑灰介面／命盤庫） */
 .head-tools { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-wrap: wrap; }
@@ -468,8 +472,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.32</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.9.32（2026-12-15）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.34</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.9.34（2026-12-15）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -644,23 +648,27 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><label for="yt-cc-sel">字幕（播放器）</label><select id="yt-cc-sel"><option value="#yt-url">1</option><option value="#yt-url2">2</option><option value="#yt-url3">3</option></select></div>
       <div class="field"><div class="btn-row"><button id="btn-yt-cc" title="切換所選播放器的字幕（已載入則立即重新嵌入）">顯示字幕</button></div></div>
     </div>
+    <!-- v1.9.34：全黑模式——按「全黑聽聲音」後黑色遮罩蓋住整個畫面、YouTube 聲音繼續播放；輕觸遮罩恢復 -->
+    <div class="row" style="margin:0 0 6px;">
+      <div class="field"><div class="btn-row"><button id="btn-blackout" title="畫面全黑、YouTube 聲音繼續播放（輕觸螢幕恢復）">全黑聽聲音</button></div></div>
+    </div>
     <!-- v1.9.25：輸入欄標籤移除（aria-label 保留無障礙名稱）、三播放器上下間距壓到極限（列 margin:0、host 僅留左右內距） -->
     <div class="row" style="margin:0;">
       <div class="field"><input type="url" id="yt-url" aria-label="影片網址" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><div class="btn-row"><button id="btn-yt-load" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a><input type="range" id="yt-vol" min="0" max="100" value="100" title="音量（播放器 1）" aria-label="音量（播放器 1）" style="width:72px;"></div></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-load" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
     <div class="panel" id="yt-frame-host" style="padding:0 12px;"></div>
     <div class="row" style="margin:0;">
       <div class="field"><input type="url" id="yt-url2" aria-label="影片網址 2" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><div class="btn-row"><button id="btn-yt-load2" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open2" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a><input type="range" id="yt-vol2" min="0" max="100" value="100" title="音量（播放器 2）" aria-label="音量（播放器 2）" style="width:72px;"></div></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-load2" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open2" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
     <div class="panel" id="yt-frame-host2" style="padding:0 12px;"></div>
     <div class="row" style="margin:0;">
       <div class="field"><input type="url" id="yt-url3" aria-label="影片網址 3" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a><input type="range" id="yt-vol3" min="0" max="100" value="100" title="音量（播放器 3）" aria-label="音量（播放器 3）" style="width:72px;"></div></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
     <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
-    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。每支影片右側的 🔊 滑桿可各自調整音量（0–100，自動記住）。</div>
+    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；輕觸螢幕恢復。</div>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
        上線時還原此 section＋nav 按鈕＋副標「名人」即可；app.js 接線已做元素存在 guards） -->
@@ -671,6 +679,8 @@ tr:last-child td { border-bottom: none; }
   </div></details>
 </main>
 <div id="status">星曆初始化中…</div>
+<!-- v1.9.34：全黑模式遮罩（按鈕元素，輕觸即恢復；預設隱藏） -->
+<button type="button" id="blackout" hidden aria-label="輕觸恢復畫面"></button>
 <script type="module">
 // ===== @astrologer/ephemera ephemeris.mjs（內嵌） =====
 // ephemeris.mjs -- JavaScript wrapper for the ephemeris*.wasm modules
@@ -5567,63 +5577,58 @@ function toggleYoutubeCc() {
       .replace(/([?&])cc_load_policy=1&cc_lang_pref=[^&]*&?/, '$1')
       .replace(/[?&]$/, '');
     f.setAttribute('src', on ? withCc(base) : base);
-    ytVolReady[sel] = false; // v1.9.32：src 改寫＝播放器重載，重新 handshake 帶回記憶音量
-    applyVol(sel);
   }
 }
-// v1.9.31：音量（使用者要求「這三個影片可不可各自調整音量」）——每個播放器一個滑桿
-//           （0–100、localStorage 各自記憶）；嵌入網址加 enablejsapi=1，透過 postMessage
-//           對 iframe 送 setVolume 指令（YouTube 播放器內建 JS API，無需外部腳本）。
-// v1.9.32 修正：實測播放器「不會主動送 onReady」——v1.9.31 只在嵌入瞬間送一次指令
-//           （iframe 尚未載入、送了也不算數），之後再也沒送 → 音量永遠 100。
-//           改為 widget handshake：送 {event:'listening'} 並每 0.7s 重試，播放器回
-//           initialDelivery 代表 ready，此時才套用記憶音量（headless 實測讀回驗證）。
-const YT_VOL_KEY_PREFIX = 'astrochart-ytv:';
-const YT_HOST_BY_INPUT = { '#yt-url': '#yt-frame-host', '#yt-url2': '#yt-frame-host2', '#yt-url3': '#yt-frame-host3' };
-const YT_SLIDER_BY_INPUT = { '#yt-url': '#yt-vol', '#yt-url2': '#yt-vol2', '#yt-url3': '#yt-vol3' };
-const YT_HANDSHAKE_ID = 4310; // v1.9.32：handshake id（任意整數，播放器用它回傳 infoDelivery）
-const ytVolReady = {}; // inputSel → 目前 iframe 的播放器是否已回 handshake 回應
-const ytVolTimer = {}; // inputSel → 重試計時器（避免拖曳滑桿時疊出多條重試鏈）
-function getVol(sel) {
-  try {
-    const v = parseInt(localStorage.getItem(YT_VOL_KEY_PREFIX + sel), 10);
-    return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 100;
-  } catch (e) { return 100; }
+// v1.9.34：全黑模式（只聽聲音）——按「全黑聽聲音」後固定黑色遮罩蓋住整個畫面，
+//           YouTube iframe 留在 DOM 持續播放；輕觸遮罩或按 Esc 恢復。
+//           另外在開啟時把 theme-color 轉黑（Android／iOS 主畫面 PWA 狀態列同步變黑）
+//           並請求 Screen Wake Lock，避免螢幕自動休眠而中斷聲音。
+let blackoutPrevTheme = null;
+let blackoutWakeLock = null;
+function isBlackoutOn() {
+  const el = $('#blackout');
+  return !!el && !el.hidden;
 }
-function saveVol(sel, v) {
-  try { localStorage.setItem(YT_VOL_KEY_PREFIX + sel, String(v)); } catch (e) { /* 忽略 */ }
-}
-function ytFrameOf(sel) {
-  const host = $(YT_HOST_BY_INPUT[sel]);
-  return host ? host.querySelector('iframe') : null;
-}
-function ytPost(sel, obj) {
-  const f = ytFrameOf(sel);
-  if (f && f.contentWindow) {
-    try { f.contentWindow.postMessage(JSON.stringify(obj), '*'); } catch (e) { /* 忽略 */ }
+function setBlackout(on) {
+  const el = $('#blackout');
+  if (!el) return;
+  el.hidden = !on;
+  document.documentElement.classList.toggle('blackout-on', on);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (on) {
+    if (meta) {
+      blackoutPrevTheme = meta.getAttribute('content');
+      meta.setAttribute('content', '#000000');
+    }
+    if (navigator.wakeLock && !blackoutWakeLock) {
+      try {
+        navigator.wakeLock.request('screen').then((l) => {
+          if (isBlackoutOn()) blackoutWakeLock = l; // 若期間已退出，立刻釋放
+          else l.release().catch(() => {});
+        }).catch(() => { /* 不支援或被拒時忽略 */ });
+      } catch (e) { /* 忽略 */ }
+    }
+  } else {
+    if (meta && blackoutPrevTheme !== null) meta.setAttribute('content', blackoutPrevTheme);
+    if (blackoutWakeLock) {
+      try { blackoutWakeLock.release().catch(() => {}); } catch (e) { /* 忽略 */ }
+      blackoutWakeLock = null;
+    }
   }
 }
-function ensureVolRetry(sel) {
-  // v1.9.32：handshake 重試直到播放器回應（最多 ~18s；ready 後即停）
-  if (ytVolReady[sel] || ytVolTimer[sel]) return;
-  let n = 0;
-  ytVolTimer[sel] = setInterval(() => {
-    if (ytVolReady[sel] || n++ >= 25) { clearInterval(ytVolTimer[sel]); delete ytVolTimer[sel]; return; }
-    ytPost(sel, { event: 'listening', id: YT_HANDSHAKE_ID, channel: 'widget' });
-  }, 700);
+function initBlackout() {
+  const btn = $('#btn-blackout');
+  const el = $('#blackout');
+  if (!btn || !el) return;
+  btn.addEventListener('click', () => setBlackout(true));
+  el.addEventListener('click', () => setBlackout(false));
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && isBlackoutOn()) setBlackout(false); });
 }
-function applyVol(sel) {
-  // 立即送一次 handshake＋setVolume（播放器已 ready 時直接生效），並掛重試保底
-  ytPost(sel, { event: 'listening', id: YT_HANDSHAKE_ID, channel: 'widget' });
-  ytPost(sel, { event: 'command', func: 'setVolume', args: [getVol(sel)] });
-  ensureVolRetry(sel);
-}
-function refreshYoutubeVols() {
-  for (const sel in YT_SLIDER_BY_INPUT) {
-    const s = $(YT_SLIDER_BY_INPUT[sel]);
-    if (s) s.value = String(getVol(sel));
-  }
-}
+// v1.9.33：音量功能全數移除（v1.9.31 加入滑桿、v1.9.32 改 handshake 重試，
+//           但 iPhone（iOS Safari）實測仍沒作用；使用者裁示「做不出來就移除」。
+//           YT_VOL_* 常數、getVol/saveVol/ytFrameOf/ytPost/ensureVolRetry/applyVol/
+//           refreshYoutubeVols、滑桿接線與 window message 監聽均已刪除；
+//           嵌入網址也拿掉 enablejsapi=1，回到 v1.9.30 以前的狀態。
 function loadYoutubeInto(inputSel, hostSel, openSel) {
   const raw = $(inputSel).value;
   const url = youtubeUrlOf(raw);
@@ -5631,11 +5636,9 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
   const playlist = youtubePlaylistId(raw) || youtubePlaylistId(url);
   if (!id && playlist) {
     let embed = 'https://www.youtube.com/embed/videoseries?list=' +
-      encodeURIComponent(playlist) + '&autoplay=1&enablejsapi=1'; // v1.9.31 加 enablejsapi
+      encodeURIComponent(playlist) + '&autoplay=1';
     if (ccOn(inputSel)) embed = withCc(embed); // v1.9.30
-    ytVolReady[inputSel] = false; // v1.9.32：新播放器需重新 handshake
     $(hostSel).innerHTML = renderYoutubeFrame(embed);
-    applyVol(inputSel); // v1.9.31
     $(openSel).href = url;
     saveYoutubeLast(inputSel, raw); // v1.9.28
     return;
@@ -5650,11 +5653,8 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
   }
   let embed = 'https://www.youtube.com/embed/' + id +
     (playlist ? '?list=' + encodeURIComponent(playlist) + '&autoplay=1' : '');
-  embed += (embed.indexOf('?') >= 0 ? '&' : '?') + 'enablejsapi=1'; // v1.9.31 加 enablejsapi
   if (ccOn(inputSel)) embed = withCc(embed); // v1.9.30
-  ytVolReady[inputSel] = false; // v1.9.32：新播放器需重新 handshake
   $(hostSel).innerHTML = renderYoutubeFrame(embed);
-  applyVol(inputSel); // v1.9.31
   $(openSel).href = url;
   saveYoutubeLast(inputSel, raw); // v1.9.28
 }
@@ -5921,27 +5921,8 @@ const App = {
     $('#btn-yt-cc').addEventListener('click', toggleYoutubeCc); // v1.9.30 字幕切換
     $('#yt-cc-sel').addEventListener('change', refreshYoutubeCc); // v1.9.30 換播放器時更新鈕文字
     refreshYoutubeCc(); // v1.9.30：開機依 localStorage 顯示鈕文字
-    // v1.9.31：音量——三個滑桿各自記憶＋拖曳即時套用；v1.9.32 改 handshake 重試
-    //           （播放器不會主動送 onReady；收到 initialDelivery＝ready 才套用記憶音量）
-    for (const sel in YT_SLIDER_BY_INPUT) {
-      const s = $(YT_SLIDER_BY_INPUT[sel]);
-      if (!s) continue;
-      s.addEventListener('input', () => { saveVol(sel, s.value); applyVol(sel); });
-    }
-    window.addEventListener('message', (ev) => {
-      let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
-      if (!d || (d.event !== 'initialDelivery' && d.event !== 'infoDelivery')) return;
-      for (const sel in YT_HOST_BY_INPUT) {
-        const f = ytFrameOf(sel);
-        if (f && ev.source === f.contentWindow) {
-          ytVolReady[sel] = true; // v1.9.32：播放器已回應 handshake，停止重試
-          if (d.event === 'initialDelivery') {
-            ytPost(sel, { event: 'command', func: 'setVolume', args: [getVol(sel)] }); // ready 後套用記憶音量
-          }
-        }
-      }
-    });
-    refreshYoutubeVols(); // v1.9.31：開機回填三個滑桿
+    initBlackout(); // v1.9.34：全黑聽聲音（遮罩輕觸恢復）
+    // v1.9.33：音量滑桿接線與 window message 監聽已移除（iPhone 實測沒作用，使用者裁示移除）
     // 名人查詢（靜態內建清單，v1.7.0 暫緩：HTML 未含名人分頁時略過接線）
     if ($('#btn-cel-lookup')) {
       $('#btn-cel-lookup').addEventListener('click', loadCelebrity);
