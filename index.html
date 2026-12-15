@@ -468,8 +468,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.31</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.9.31（2026-12-15）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.32</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.9.32（2026-12-15）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -5567,14 +5567,23 @@ function toggleYoutubeCc() {
       .replace(/([?&])cc_load_policy=1&cc_lang_pref=[^&]*&?/, '$1')
       .replace(/[?&]$/, '');
     f.setAttribute('src', on ? withCc(base) : base);
+    ytVolReady[sel] = false; // v1.9.32：src 改寫＝播放器重載，重新 handshake 帶回記憶音量
+    applyVol(sel);
   }
 }
 // v1.9.31：音量（使用者要求「這三個影片可不可各自調整音量」）——每個播放器一個滑桿
 //           （0–100、localStorage 各自記憶）；嵌入網址加 enablejsapi=1，透過 postMessage
 //           對 iframe 送 setVolume 指令（YouTube 播放器內建 JS API，無需外部腳本）。
+// v1.9.32 修正：實測播放器「不會主動送 onReady」——v1.9.31 只在嵌入瞬間送一次指令
+//           （iframe 尚未載入、送了也不算數），之後再也沒送 → 音量永遠 100。
+//           改為 widget handshake：送 {event:'listening'} 並每 0.7s 重試，播放器回
+//           initialDelivery 代表 ready，此時才套用記憶音量（headless 實測讀回驗證）。
 const YT_VOL_KEY_PREFIX = 'astrochart-ytv:';
 const YT_HOST_BY_INPUT = { '#yt-url': '#yt-frame-host', '#yt-url2': '#yt-frame-host2', '#yt-url3': '#yt-frame-host3' };
 const YT_SLIDER_BY_INPUT = { '#yt-url': '#yt-vol', '#yt-url2': '#yt-vol2', '#yt-url3': '#yt-vol3' };
+const YT_HANDSHAKE_ID = 4310; // v1.9.32：handshake id（任意整數，播放器用它回傳 infoDelivery）
+const ytVolReady = {}; // inputSel → 目前 iframe 的播放器是否已回 handshake 回應
+const ytVolTimer = {}; // inputSel → 重試計時器（避免拖曳滑桿時疊出多條重試鏈）
 function getVol(sel) {
   try {
     const v = parseInt(localStorage.getItem(YT_VOL_KEY_PREFIX + sel), 10);
@@ -5588,12 +5597,26 @@ function ytFrameOf(sel) {
   const host = $(YT_HOST_BY_INPUT[sel]);
   return host ? host.querySelector('iframe') : null;
 }
-function applyVol(sel) {
+function ytPost(sel, obj) {
   const f = ytFrameOf(sel);
   if (f && f.contentWindow) {
-    f.contentWindow.postMessage(
-      JSON.stringify({ event: 'command', func: 'setVolume', args: [getVol(sel)] }), '*');
+    try { f.contentWindow.postMessage(JSON.stringify(obj), '*'); } catch (e) { /* 忽略 */ }
   }
+}
+function ensureVolRetry(sel) {
+  // v1.9.32：handshake 重試直到播放器回應（最多 ~18s；ready 後即停）
+  if (ytVolReady[sel] || ytVolTimer[sel]) return;
+  let n = 0;
+  ytVolTimer[sel] = setInterval(() => {
+    if (ytVolReady[sel] || n++ >= 25) { clearInterval(ytVolTimer[sel]); delete ytVolTimer[sel]; return; }
+    ytPost(sel, { event: 'listening', id: YT_HANDSHAKE_ID, channel: 'widget' });
+  }, 700);
+}
+function applyVol(sel) {
+  // 立即送一次 handshake＋setVolume（播放器已 ready 時直接生效），並掛重試保底
+  ytPost(sel, { event: 'listening', id: YT_HANDSHAKE_ID, channel: 'widget' });
+  ytPost(sel, { event: 'command', func: 'setVolume', args: [getVol(sel)] });
+  ensureVolRetry(sel);
 }
 function refreshYoutubeVols() {
   for (const sel in YT_SLIDER_BY_INPUT) {
@@ -5610,6 +5633,7 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
     let embed = 'https://www.youtube.com/embed/videoseries?list=' +
       encodeURIComponent(playlist) + '&autoplay=1&enablejsapi=1'; // v1.9.31 加 enablejsapi
     if (ccOn(inputSel)) embed = withCc(embed); // v1.9.30
+    ytVolReady[inputSel] = false; // v1.9.32：新播放器需重新 handshake
     $(hostSel).innerHTML = renderYoutubeFrame(embed);
     applyVol(inputSel); // v1.9.31
     $(openSel).href = url;
@@ -5628,6 +5652,7 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
     (playlist ? '?list=' + encodeURIComponent(playlist) + '&autoplay=1' : '');
   embed += (embed.indexOf('?') >= 0 ? '&' : '?') + 'enablejsapi=1'; // v1.9.31 加 enablejsapi
   if (ccOn(inputSel)) embed = withCc(embed); // v1.9.30
+  ytVolReady[inputSel] = false; // v1.9.32：新播放器需重新 handshake
   $(hostSel).innerHTML = renderYoutubeFrame(embed);
   applyVol(inputSel); // v1.9.31
   $(openSel).href = url;
@@ -5896,7 +5921,8 @@ const App = {
     $('#btn-yt-cc').addEventListener('click', toggleYoutubeCc); // v1.9.30 字幕切換
     $('#yt-cc-sel').addEventListener('change', refreshYoutubeCc); // v1.9.30 換播放器時更新鈕文字
     refreshYoutubeCc(); // v1.9.30：開機依 localStorage 顯示鈕文字
-    // v1.9.31：音量——三個滑桿各自記憶＋拖曳即時套用；播放器 onReady 時補送一次
+    // v1.9.31：音量——三個滑桿各自記憶＋拖曳即時套用；v1.9.32 改 handshake 重試
+    //           （播放器不會主動送 onReady；收到 initialDelivery＝ready 才套用記憶音量）
     for (const sel in YT_SLIDER_BY_INPUT) {
       const s = $(YT_SLIDER_BY_INPUT[sel]);
       if (!s) continue;
@@ -5904,10 +5930,15 @@ const App = {
     }
     window.addEventListener('message', (ev) => {
       let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
-      if (!d || d.event !== 'onReady') return;
+      if (!d || (d.event !== 'initialDelivery' && d.event !== 'infoDelivery')) return;
       for (const sel in YT_HOST_BY_INPUT) {
         const f = ytFrameOf(sel);
-        if (f && ev.source === f.contentWindow) applyVol(sel); // 播放器 ready 後套用記憶音量
+        if (f && ev.source === f.contentWindow) {
+          ytVolReady[sel] = true; // v1.9.32：播放器已回應 handshake，停止重試
+          if (d.event === 'initialDelivery') {
+            ytPost(sel, { event: 'command', func: 'setVolume', args: [getVol(sel)] }); // ready 後套用記憶音量
+          }
+        }
       }
     });
     refreshYoutubeVols(); // v1.9.31：開機回填三個滑桿
