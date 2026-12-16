@@ -148,7 +148,11 @@ button:active { opacity: 0.7; }
   position: sticky;
   top: 0;
   z-index: 5;
+  transition: transform 0.25s ease;
 }
+/* v1.9.35：分頁條自動隱藏——YouTube 分頁已載入影片時，往下捲（看影片）分頁條上滑收起、
+   把空間讓給三支播放器；往下滑（往頁首方向捲）分頁條又降下來可以切分頁 */
+.tabs.tabs-autohide { transform: translateY(-100%); }
 .tab {
   flex: 1;
   padding: 10px 4px;
@@ -472,8 +476,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.34</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.9.34（2026-12-15）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.35</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.9.35（2026-12-15）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -5579,6 +5583,36 @@ function toggleYoutubeCc() {
     f.setAttribute('src', on ? withCc(base) : base);
   }
 }
+// v1.9.35：分頁條自動隱藏（使用者要求：看 YouTube 影片時分頁條往上縮、把空間讓給三支播放器，
+//           往下滑分頁條才又出現）。注意：YouTube 播放狀態無法偵測（無 JS API），
+//           以「YouTube 分頁是目前分頁＋至少一支播放器已載入影片」近似「播放中」。
+let tabsAutoHideLastY = 0;
+function tabsAutoHideEligible() {
+  const sec = $('#tab-video');
+  if (!sec || sec.classList.contains('hidden')) return false;
+  return !!document.querySelector('#yt-frame-host iframe, #yt-frame-host2 iframe, #yt-frame-host3 iframe');
+}
+function updateTabsAutoHide() {
+  const nav = document.querySelector('.tabs');
+  if (!nav) return;
+  const y = window.scrollY || window.pageYOffset || 0;
+  if (!tabsAutoHideEligible()) {
+    nav.classList.remove('tabs-autohide');
+    tabsAutoHideLastY = y;
+    return;
+  }
+  if (y <= 0) {
+    nav.classList.remove('tabs-autohide'); // 在最頂端一律顯示
+  } else if (y > tabsAutoHideLastY + 8) {
+    nav.classList.add('tabs-autohide'); // 往下捲（看影片）→收起
+  } else if (y < tabsAutoHideLastY - 8) {
+    nav.classList.remove('tabs-autohide'); // 往下滑（往頁首捲）→降下來
+  }
+  tabsAutoHideLastY = y;
+}
+function initTabsAutoHide() {
+  window.addEventListener('scroll', updateTabsAutoHide, { passive: true });
+}
 // v1.9.34：全黑模式（只聽聲音）——按「全黑聽聲音」後固定黑色遮罩蓋住整個畫面，
 //           YouTube iframe 留在 DOM 持續播放；輕觸遮罩或按 Esc 恢復。
 //           另外在開啟時把 theme-color 轉黑（Android／iOS 主畫面 PWA 狀態列同步變黑）
@@ -5706,6 +5740,7 @@ function switchTab(name) {
   if (name === 'transit') { renderTimeline(); drawTransitWheel(); }
   if (name === 'prog') drawProgWheel();
   if (name === 'natal') drawWheelNow(); // 分頁切回時重配畫布尺寸（v1.4.4 星盤輪；v1.7.0 流年／推運輪同步）
+  updateTabsAutoHide(); // v1.9.35：切分頁時重算分頁條隱藏狀態（切離 YouTube 分頁一定顯示）
 }
 
 function applyFont() {
@@ -5922,6 +5957,7 @@ const App = {
     $('#yt-cc-sel').addEventListener('change', refreshYoutubeCc); // v1.9.30 換播放器時更新鈕文字
     refreshYoutubeCc(); // v1.9.30：開機依 localStorage 顯示鈕文字
     initBlackout(); // v1.9.34：全黑聽聲音（遮罩輕觸恢復）
+    initTabsAutoHide(); // v1.9.35：YouTube 分頁看影片時分頁條自動隱藏（往下滑又出現）
     // v1.9.33：音量滑桿接線與 window message 監聽已移除（iPhone 實測沒作用，使用者裁示移除）
     // 名人查詢（靜態內建清單，v1.7.0 暫緩：HTML 未含名人分頁時略過接線）
     if ($('#btn-cel-lookup')) {
