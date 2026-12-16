@@ -476,8 +476,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.35</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.9.35（2026-12-15）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.36</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.9.36（2026-12-15）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -656,6 +656,11 @@ tr:last-child td { border-bottom: none; }
     <div class="row" style="margin:0 0 6px;">
       <div class="field"><div class="btn-row"><button id="btn-blackout" title="畫面全黑、YouTube 聲音繼續播放（輕觸螢幕恢復）">全黑聽聲音</button></div></div>
     </div>
+    <!-- v1.9.36：播放器診斷（一次性測試版）——載入影片後自動對播放器做 handshake，顯示 JS API 通道是否活著 -->
+    <div class="row" style="margin:0 0 6px;">
+      <div class="field"><div id="yt-diag" class="sub" role="status" style="margin:0;align-self:center;">診斷：1 未載入｜2 未載入｜3 未載入</div></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-diag" title="對已載入的播放器重跑一次診斷">重診斷</button></div></div>
+    </div>
     <!-- v1.9.25：輸入欄標籤移除（aria-label 保留無障礙名稱）、三播放器上下間距壓到極限（列 margin:0、host 僅留左右內距） -->
     <div class="row" style="margin:0;">
       <div class="field"><input type="url" id="yt-url" aria-label="影片網址" placeholder="https://www.youtube.com/watch?v=..."></div>
@@ -672,7 +677,7 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
     <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
-    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；輕觸螢幕恢復。</div>
+    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；輕觸螢幕恢復。「重診斷」會重新測試播放器有沒有回應（診斷通道用，正式版移除）。</div>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
        上線時還原此 section＋nav 按鈕＋副標「名人」即可；app.js 接線已做元素存在 guards） -->
@@ -5581,6 +5586,7 @@ function toggleYoutubeCc() {
       .replace(/([?&])cc_load_policy=1&cc_lang_pref=[^&]*&?/, '$1')
       .replace(/[?&]$/, '');
     f.setAttribute('src', on ? withCc(base) : base);
+    ytDiagStart(hosts[sel]); // v1.9.36：播放器重載→重新診斷
   }
 }
 // v1.9.35：分頁條自動隱藏（使用者要求：看 YouTube 影片時分頁條往上縮、把空間讓給三支播放器，
@@ -5663,6 +5669,82 @@ function initBlackout() {
 //           YT_VOL_* 常數、getVol/saveVol/ytFrameOf/ytPost/ensureVolRetry/applyVol/
 //           refreshYoutubeVols、滑桿接線與 window message 監聽均已刪除；
 //           嵌入網址也拿掉 enablejsapi=1，回到 v1.9.30 以前的狀態。
+// v1.9.36：播放器診斷（一次性測試版）——驗證 YouTube JS API 通道在「這台裝置」是否活著。
+//           背景：v1.9.31～32 的音量滑桿（enablejsapi=1＋postMessage handshake）在桌面
+//           headless 實測有效、但在 iPhone 主畫面 PWA 實測沒作用，原因未明。本版重新在
+//           嵌入網址加 enablejsapi=1，載入影片後自動做 widget handshake（listening 每
+//           0.7s 重試、最多 20s），在「診斷」列顯示各播放器是否回應。
+//           使用者 iPhone 實測後裁決：有回應→做「全部靜音／全部播放停止／記錄播放進度」；
+//           無回應→退回 v1.9.35（備份見 outputs/backup-AstroChart-web-v1.9.35-src.zip）。
+const YT_DIAG_RETRY_MS = 700;
+const YT_DIAG_TIMEOUT_MS = 20000;
+const YT_DIAG_HANDSHAKE_ID = 4310;
+const YT_DIAG_HOSTS = ['#yt-frame-host', '#yt-frame-host2', '#yt-frame-host3'];
+const ytDiagState = { '#yt-frame-host': 'idle', '#yt-frame-host2': 'idle', '#yt-frame-host3': 'idle' };
+const ytDiagTimers = { retry: {}, timeout: {} };
+function ytDiagLabel(st) {
+  if (st === 'ok') return '有回應 ✅';
+  if (st === 'fail') return '無回應 ❌';
+  if (st === 'handshake') return '握手測試中…';
+  return '未載入';
+}
+function ytDiagRefresh() {
+  const el = $('#yt-diag');
+  if (!el) return;
+  el.textContent = '診斷：1 ' + ytDiagLabel(ytDiagState['#yt-frame-host']) +
+    '｜2 ' + ytDiagLabel(ytDiagState['#yt-frame-host2']) +
+    '｜3 ' + ytDiagLabel(ytDiagState['#yt-frame-host3']);
+}
+function ytDiagStop(hostSel) {
+  if (ytDiagTimers.retry[hostSel]) { clearInterval(ytDiagTimers.retry[hostSel]); ytDiagTimers.retry[hostSel] = null; }
+  if (ytDiagTimers.timeout[hostSel]) { clearTimeout(ytDiagTimers.timeout[hostSel]); ytDiagTimers.timeout[hostSel] = null; }
+}
+function ytDiagPost(hostSel) {
+  const f = $(hostSel).querySelector('iframe');
+  if (!f || !f.contentWindow) return;
+  try {
+    f.contentWindow.postMessage(
+      JSON.stringify({ event: 'listening', id: YT_DIAG_HANDSHAKE_ID, channel: 'widget' }), '*');
+  } catch (e) { /* 忽略 */ }
+}
+function ytDiagStart(hostSel) {
+  ytDiagStop(hostSel);
+  const f = $(hostSel).querySelector('iframe');
+  if (!f) { ytDiagState[hostSel] = 'idle'; ytDiagRefresh(); return; }
+  ytDiagState[hostSel] = 'handshake';
+  ytDiagRefresh();
+  ytDiagPost(hostSel);
+  ytDiagTimers.retry[hostSel] = setInterval(() => ytDiagPost(hostSel), YT_DIAG_RETRY_MS);
+  ytDiagTimers.timeout[hostSel] = setTimeout(() => {
+    if (ytDiagState[hostSel] === 'handshake') ytDiagState[hostSel] = 'fail';
+    ytDiagStop(hostSel);
+    ytDiagRefresh();
+  }, YT_DIAG_TIMEOUT_MS);
+}
+// 播放器只要從 iframe 送任何 postMessage 回來了＝JS API 通道活著 → 標記「有回應」
+function ytDiagOnMessage(ev) {
+  for (const hostSel of YT_DIAG_HOSTS) {
+    const host = $(hostSel);
+    const f = host ? host.querySelector('iframe') : null;
+    if (f && ev.source === f.contentWindow && ytDiagState[hostSel] === 'handshake') {
+      ytDiagState[hostSel] = 'ok';
+      ytDiagStop(hostSel);
+      ytDiagRefresh();
+    }
+  }
+}
+// 「重診斷」鈕：對所有已載入的播放器重跑一次 handshake
+function ytDiagRedo() {
+  for (const hostSel of YT_DIAG_HOSTS) {
+    const host = $(hostSel);
+    if (host && host.querySelector('iframe')) ytDiagStart(hostSel);
+  }
+  ytDiagRefresh();
+}
+// 診斷版：嵌入網址一律加 enablejsapi=1（JS API 通道開關）
+function withDiagApi(embed) {
+  return embed + (embed.indexOf('?') >= 0 ? '&' : '?') + 'enablejsapi=1';
+}
 function loadYoutubeInto(inputSel, hostSel, openSel) {
   const raw = $(inputSel).value;
   const url = youtubeUrlOf(raw);
@@ -5672,9 +5754,11 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
     let embed = 'https://www.youtube.com/embed/videoseries?list=' +
       encodeURIComponent(playlist) + '&autoplay=1';
     if (ccOn(inputSel)) embed = withCc(embed); // v1.9.30
+    embed = withDiagApi(embed); // v1.9.36 診斷版：加 enablejsapi=1
     $(hostSel).innerHTML = renderYoutubeFrame(embed);
     $(openSel).href = url;
     saveYoutubeLast(inputSel, raw); // v1.9.28
+    ytDiagStart(hostSel); // v1.9.36：開始 handshake 診斷
     return;
   }
   if (!id) {
@@ -5683,14 +5767,17 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
       '<code>v=</code>、<code>youtu.be/</code>、<code>shorts/</code> 或 <code>list=</code>），頻道頁或首頁無法嵌入。</p>';
     $(openSel).href = url;
     if (!String(raw).trim()) saveYoutubeLast(inputSel, ''); // v1.9.28：清空輸入欄＝清掉記住值
+    ytDiagStop(hostSel); ytDiagState[hostSel] = 'idle'; ytDiagRefresh(); // v1.9.36
     return;
   }
   let embed = 'https://www.youtube.com/embed/' + id +
     (playlist ? '?list=' + encodeURIComponent(playlist) + '&autoplay=1' : '');
   if (ccOn(inputSel)) embed = withCc(embed); // v1.9.30
+  embed = withDiagApi(embed); // v1.9.36 診斷版：加 enablejsapi=1
   $(hostSel).innerHTML = renderYoutubeFrame(embed);
   $(openSel).href = url;
   saveYoutubeLast(inputSel, raw); // v1.9.28
+  ytDiagStart(hostSel); // v1.9.36：開始 handshake 診斷
 }
 function loadYoutube() { loadYoutubeInto('#yt-url', '#yt-frame-host', '#yt-open'); }
 function loadYoutube2() { loadYoutubeInto('#yt-url2', '#yt-frame-host2', '#yt-open2'); }
@@ -5958,6 +6045,9 @@ const App = {
     refreshYoutubeCc(); // v1.9.30：開機依 localStorage 顯示鈕文字
     initBlackout(); // v1.9.34：全黑聽聲音（遮罩輕觸恢復）
     initTabsAutoHide(); // v1.9.35：YouTube 分頁看影片時分頁條自動隱藏（往下滑又出現）
+    $('#btn-yt-diag').addEventListener('click', ytDiagRedo); // v1.9.36：播放器診斷（重跑 handshake）
+    window.addEventListener('message', ytDiagOnMessage); // v1.9.36：收播放器回應
+    ytDiagRefresh(); // v1.9.36：開機顯示「未載入」
     // v1.9.33：音量滑桿接線與 window message 監聽已移除（iPhone 實測沒作用，使用者裁示移除）
     // 名人查詢（靜態內建清單，v1.7.0 暫緩：HTML 未含名人分頁時略過接線）
     if ($('#btn-cel-lookup')) {
