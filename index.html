@@ -476,8 +476,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.36</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.9.36（2026-12-15）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.37</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.9.37（2026-12-15）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -661,6 +661,10 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><div id="yt-diag" class="sub" role="status" style="margin:0;align-self:center;">診斷：1 未載入｜2 未載入｜3 未載入</div></div>
       <div class="field"><div class="btn-row"><button id="btn-yt-diag" title="對已載入的播放器重跑一次診斷">重診斷</button></div></div>
     </div>
+    <!-- v1.9.37：全部靜音／全部停止——經 JS API 通道一次控制所有已載入播放器；播放進度自動記錄、同網址重載續播 -->
+    <div class="row" style="margin:0 0 6px;">
+      <div class="field"><div class="btn-row"><button id="btn-yt-mute" title="所有已載入播放器同時靜音（再按一次恢復聲音）">全部靜音</button><button id="btn-yt-stop" title="所有已載入播放器同時停止播放">全部停止</button></div></div>
+    </div>
     <!-- v1.9.25：輸入欄標籤移除（aria-label 保留無障礙名稱）、三播放器上下間距壓到極限（列 margin:0、host 僅留左右內距） -->
     <div class="row" style="margin:0;">
       <div class="field"><input type="url" id="yt-url" aria-label="影片網址" placeholder="https://www.youtube.com/watch?v=..."></div>
@@ -677,7 +681,7 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
     <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
-    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；輕觸螢幕恢復。「重診斷」會重新測試播放器有沒有回應（診斷通道用，正式版移除）。</div>
+    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；輕觸螢幕恢復。「全部靜音」讓所有已載入播放器同時無聲（再按一次恢復聲音）、「全部停止」讓所有已載入播放器同時停止播放。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。「重診斷」會重新測試播放器有沒有回應。</div>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
        上線時還原此 section＋nav 按鈕＋副標「名人」即可；app.js 接線已做元素存在 guards） -->
@@ -5730,6 +5734,7 @@ function ytDiagOnMessage(ev) {
       ytDiagState[hostSel] = 'ok';
       ytDiagStop(hostSel);
       ytDiagRefresh();
+      ytTryRestoreProgress(hostSel); // v1.9.37：通道活了→若有同一網址的進度記錄，續播
     }
   }
 }
@@ -5745,6 +5750,81 @@ function ytDiagRedo() {
 function withDiagApi(embed) {
   return embed + (embed.indexOf('?') >= 0 ? '&' : '?') + 'enablejsapi=1';
 }
+// v1.9.37：全部靜音／全部停止／進度記錄與恢復（使用者 iPhone 實測診斷「有回應」後裁示實作）。
+//           經同一條 postMessage 通道送 widget command（mute／unMute／stopVideo／seekTo）；
+//           播放中播放器會持續推 infoDelivery（含 currentTime），依輸入網址記進度到
+//           localStorage，同一網址重新載入時自動 seekTo 續播。
+const YT_HOST_INPUT = { '#yt-frame-host': '#yt-url', '#yt-frame-host2': '#yt-url2', '#yt-frame-host3': '#yt-url3' };
+const YT_PROG_KEY_PREFIX = 'astrochart-ytprog:';
+const YT_PROG_MIN_SEC = 5; // 未滿 5 秒不記錄（避免一開檔就存在 0 秒）
+let ytMutedAll = false;
+const ytProgApplied = {};
+function ytPlayerFrame(hostSel) {
+  const host = $(hostSel);
+  return host ? host.querySelector('iframe') : null;
+}
+function ytCmd(hostSel, func, args) {
+  const f = ytPlayerFrame(hostSel);
+  if (!f || !f.contentWindow) return false;
+  try {
+    f.contentWindow.postMessage(
+      JSON.stringify({ event: 'command', func: func, args: args || [], id: YT_DIAG_HANDSHAKE_ID }), '*');
+    return true;
+  } catch (e) { return false; }
+}
+function ytLoadedHosts() {
+  return YT_DIAG_HOSTS.filter((h) => !!ytPlayerFrame(h));
+}
+function ytResetMuteState() {
+  ytMutedAll = false;
+  const btn = $('#btn-yt-mute');
+  if (btn) btn.textContent = '全部靜音';
+}
+function ytMuteAllToggle() {
+  const hosts = ytLoadedHosts();
+  if (!hosts.length) return; // 還沒載入任何播放器：按了沒作用（不換字）
+  ytMutedAll = !ytMutedAll;
+  for (const h of hosts) ytCmd(h, ytMutedAll ? 'mute' : 'unMute');
+  const btn = $('#btn-yt-mute');
+  if (btn) btn.textContent = ytMutedAll ? '取消靜音' : '全部靜音';
+}
+function ytStopAll() {
+  for (const h of ytLoadedHosts()) ytCmd(h, 'stopVideo');
+}
+function ytProgUrl(hostSel) {
+  const inp = $(YT_HOST_INPUT[hostSel]);
+  return inp ? String(inp.value || '').trim() : '';
+}
+// 播放器播放中推來的 infoDelivery：把 currentTime 記到該網址（分播放器各自記）
+function ytProgressOnMessage(ev) {
+  for (const hostSel of YT_DIAG_HOSTS) {
+    const f = ytPlayerFrame(hostSel);
+    if (!f || ev.source !== f.contentWindow) continue;
+    let msg = ev.data;
+    if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch (e) { continue; } }
+    if (!msg || msg.event !== 'infoDelivery' || !msg.info) continue;
+    const t = msg.info.currentTime;
+    const playing = msg.info.playerState === 1;
+    if (typeof t !== 'number' || !playing || t < YT_PROG_MIN_SEC) continue;
+    const url = ytProgUrl(hostSel);
+    if (!url) continue;
+    try { localStorage.setItem(YT_PROG_KEY_PREFIX + url, JSON.stringify({ t: Math.round(t), ts: Date.now() })); }
+    catch (e) { /* 儲存空間問題忽略 */ }
+  }
+}
+// handshake 成功（診斷標「有回應」）時呼叫：同一網址有記錄且未恢復過 → seekTo 續播
+function ytTryRestoreProgress(hostSel) {
+  const url = ytProgUrl(hostSel);
+  if (!url) return;
+  let rec = null;
+  try { rec = JSON.parse(localStorage.getItem(YT_PROG_KEY_PREFIX + url) || 'null'); } catch (e) { rec = null; }
+  if (!rec || typeof rec.t !== 'number' || rec.t <= YT_PROG_MIN_SEC) return;
+  const key = hostSel + '|' + url;
+  if (ytProgApplied[key]) return; // 同一載入只恢復一次
+  ytProgApplied[key] = true;
+  ytCmd(hostSel, 'seekTo', [rec.t, true]);
+  ytCmd(hostSel, 'playVideo');
+}
 function loadYoutubeInto(inputSel, hostSel, openSel) {
   const raw = $(inputSel).value;
   const url = youtubeUrlOf(raw);
@@ -5759,6 +5839,8 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
     $(openSel).href = url;
     saveYoutubeLast(inputSel, raw); // v1.9.28
     ytDiagStart(hostSel); // v1.9.36：開始 handshake 診斷
+    ytResetMuteState(); // v1.9.37：換片後靜音鈕回到「全部靜音」
+    for (const k of Object.keys(ytProgApplied)) if (k.indexOf(hostSel + '|') === 0) delete ytProgApplied[k]; // v1.9.37：重新載入可再續播
     return;
   }
   if (!id) {
@@ -5768,6 +5850,7 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
     $(openSel).href = url;
     if (!String(raw).trim()) saveYoutubeLast(inputSel, ''); // v1.9.28：清空輸入欄＝清掉記住值
     ytDiagStop(hostSel); ytDiagState[hostSel] = 'idle'; ytDiagRefresh(); // v1.9.36
+    ytResetMuteState(); // v1.9.37
     return;
   }
   let embed = 'https://www.youtube.com/embed/' + id +
@@ -5778,6 +5861,8 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
   $(openSel).href = url;
   saveYoutubeLast(inputSel, raw); // v1.9.28
   ytDiagStart(hostSel); // v1.9.36：開始 handshake 診斷
+  ytResetMuteState(); // v1.9.37：換片後靜音鈕回到「全部靜音」
+  for (const k of Object.keys(ytProgApplied)) if (k.indexOf(hostSel + '|') === 0) delete ytProgApplied[k]; // v1.9.37：重新載入可再續播
 }
 function loadYoutube() { loadYoutubeInto('#yt-url', '#yt-frame-host', '#yt-open'); }
 function loadYoutube2() { loadYoutubeInto('#yt-url2', '#yt-frame-host2', '#yt-open2'); }
@@ -6048,6 +6133,9 @@ const App = {
     $('#btn-yt-diag').addEventListener('click', ytDiagRedo); // v1.9.36：播放器診斷（重跑 handshake）
     window.addEventListener('message', ytDiagOnMessage); // v1.9.36：收播放器回應
     ytDiagRefresh(); // v1.9.36：開機顯示「未載入」
+    $('#btn-yt-mute').addEventListener('click', ytMuteAllToggle); // v1.9.37：全部靜音／取消靜音
+    $('#btn-yt-stop').addEventListener('click', ytStopAll); // v1.9.37：全部停止播放
+    window.addEventListener('message', ytProgressOnMessage); // v1.9.37：收 infoDelivery 記播放進度
     // v1.9.33：音量滑桿接線與 window message 監聽已移除（iPhone 實測沒作用，使用者裁示移除）
     // 名人查詢（靜態內建清單，v1.7.0 暫緩：HTML 未含名人分頁時略過接線）
     if ($('#btn-cel-lookup')) {
