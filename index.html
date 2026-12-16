@@ -476,8 +476,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.38</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.9.38（2026-12-15）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.40</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.9.40（2026-12-15）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -656,14 +656,9 @@ tr:last-child td { border-bottom: none; }
     <div class="row" style="margin:0 0 6px;">
       <div class="field"><div class="btn-row"><button id="btn-blackout" title="畫面全黑、YouTube 聲音繼續播放（輕觸螢幕恢復）">全黑聽聲音</button></div></div>
     </div>
-    <!-- v1.9.36：播放器診斷（一次性測試版）——載入影片後自動對播放器做 handshake，顯示 JS API 通道是否活著 -->
+    <!-- v1.9.40：控制列改圖示鈕（使用者說文字按鈕醜）——▶▶全部播放／🔊全部靜音（靜音中變 🔇）／⏸全部暫停；title 與 aria-label 保留全名 -->
     <div class="row" style="margin:0 0 6px;">
-      <div class="field"><div id="yt-diag" class="sub" role="status" style="margin:0;align-self:center;">診斷：1 未載入｜2 未載入｜3 未載入</div></div>
-      <div class="field"><div class="btn-row"><button id="btn-yt-diag" title="對已載入的播放器重跑一次診斷">重診斷</button></div></div>
-    </div>
-    <!-- v1.9.37：全部靜音／全部停止——經 JS API 通道一次控制所有已載入播放器；播放進度自動記錄、同網址重載續播 -->
-    <div class="row" style="margin:0 0 6px;">
-      <div class="field"><div class="btn-row"><button id="btn-yt-mute" title="所有已載入播放器同時靜音（再按一次恢復聲音）">全部靜音</button><button id="btn-yt-stop" title="所有已載入播放器同時暫停（停在原位、之後可繼續播）">全部暫停</button></div></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-play" class="icon-btn" title="全部播放：所有已載入播放器同時開始播放" aria-label="全部播放">▶▶</button><button id="btn-yt-mute" class="icon-btn" title="全部靜音：所有已載入播放器同時無聲（再按一次恢復聲音）" aria-label="全部靜音">🔊</button><button id="btn-yt-stop" class="icon-btn" title="全部暫停：所有已載入播放器同時暫停（停在原位、之後可繼續播）" aria-label="全部暫停">⏸</button></div></div>
     </div>
     <!-- v1.9.25：輸入欄標籤移除（aria-label 保留無障礙名稱）、三播放器上下間距壓到極限（列 margin:0、host 僅留左右內距） -->
     <div class="row" style="margin:0;">
@@ -681,7 +676,7 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
     <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
-    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；輕觸螢幕恢復。「全部靜音」讓所有已載入播放器同時無聲（再按一次恢復聲音）、「全部暫停」讓所有已載入播放器同時暫停（停在原位、之後可繼續播）。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。「重診斷」會重新測試播放器有沒有回應。</div>
+    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；輕觸螢幕恢復。「全部播放」讓所有已載入播放器同時開始播放、「全部靜音」同時無聲（再按一次恢復聲音）、「全部暫停」同時暫停（停在原位、之後可繼續播）。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。</div>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
        上線時還原此 section＋nav 按鈕＋副標「名人」即可；app.js 接線已做元素存在 guards） -->
@@ -5778,20 +5773,25 @@ function ytLoadedHosts() {
 function ytResetMuteState() {
   ytMutedAll = false;
   const btn = $('#btn-yt-mute');
-  if (btn) btn.textContent = '全部靜音';
+  if (btn) btn.textContent = '🔊'; // v1.9.40：圖示鈕（未靜音＝🔊）
 }
 function ytMuteAllToggle() {
   const hosts = ytLoadedHosts();
-  if (!hosts.length) return; // 還沒載入任何播放器：按了沒作用（不換字）
+  if (!hosts.length) return; // 還沒載入任何播放器：按了沒作用（不換圖示）
   ytMutedAll = !ytMutedAll;
   for (const h of hosts) ytCmd(h, ytMutedAll ? 'mute' : 'unMute');
   const btn = $('#btn-yt-mute');
-  if (btn) btn.textContent = ytMutedAll ? '取消靜音' : '全部靜音';
+  if (btn) btn.textContent = ytMutedAll ? '🔇' : '🔊'; // v1.9.40：靜音中＝🔇
 }
 function ytStopAll() {
   // v1.9.38：改用 pauseVideo——stopVideo 會倒回 0 秒（使用者實測「從頭來」），
   //           暫停停在原位、之後可按播放器播放鍵續看
   for (const h of ytLoadedHosts()) ytCmd(h, 'pauseVideo');
+}
+function ytPlayAll() {
+  // v1.9.39：全部播放——所有已載入播放器同時開始播放（按鈕本身是使用者手勢，
+  //           iOS 允許由此觸發播放）
+  for (const h of ytLoadedHosts()) ytCmd(h, 'playVideo');
 }
 function ytProgUrl(hostSel) {
   const inp = $(YT_HOST_INPUT[hostSel]);
@@ -6132,9 +6132,11 @@ const App = {
     refreshYoutubeCc(); // v1.9.30：開機依 localStorage 顯示鈕文字
     initBlackout(); // v1.9.34：全黑聽聲音（遮罩輕觸恢復）
     initTabsAutoHide(); // v1.9.35：YouTube 分頁看影片時分頁條自動隱藏（往下滑又出現）
-    $('#btn-yt-diag').addEventListener('click', ytDiagRedo); // v1.9.36：播放器診斷（重跑 handshake）
+    // v1.9.39：診斷列已自 HTML 移除（任務達成、使用者裁示隱藏）；握手邏輯留在背景跑
+    //           （ytDiagStart→「有回應」時觸發續播），#btn-yt-diag 接線一併拆除
     window.addEventListener('message', ytDiagOnMessage); // v1.9.36：收播放器回應
-    ytDiagRefresh(); // v1.9.36：開機顯示「未載入」
+    ytDiagRefresh(); // v1.9.36：開機顯示「未載入」（#yt-diag 不存在時自動略過）
+    $('#btn-yt-play').addEventListener('click', ytPlayAll); // v1.9.39：全部播放
     $('#btn-yt-mute').addEventListener('click', ytMuteAllToggle); // v1.9.37：全部靜音／取消靜音
     $('#btn-yt-stop').addEventListener('click', ytStopAll); // v1.9.37：全部停止播放
     window.addEventListener('message', ytProgressOnMessage); // v1.9.37：收 infoDelivery 記播放進度
