@@ -476,8 +476,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.9.37</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.9.37（2026-12-15）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.9.38</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.9.38（2026-12-15）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -663,7 +663,7 @@ tr:last-child td { border-bottom: none; }
     </div>
     <!-- v1.9.37：全部靜音／全部停止——經 JS API 通道一次控制所有已載入播放器；播放進度自動記錄、同網址重載續播 -->
     <div class="row" style="margin:0 0 6px;">
-      <div class="field"><div class="btn-row"><button id="btn-yt-mute" title="所有已載入播放器同時靜音（再按一次恢復聲音）">全部靜音</button><button id="btn-yt-stop" title="所有已載入播放器同時停止播放">全部停止</button></div></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-mute" title="所有已載入播放器同時靜音（再按一次恢復聲音）">全部靜音</button><button id="btn-yt-stop" title="所有已載入播放器同時暫停（停在原位、之後可繼續播）">全部暫停</button></div></div>
     </div>
     <!-- v1.9.25：輸入欄標籤移除（aria-label 保留無障礙名稱）、三播放器上下間距壓到極限（列 margin:0、host 僅留左右內距） -->
     <div class="row" style="margin:0;">
@@ -681,7 +681,7 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
     <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
-    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；輕觸螢幕恢復。「全部靜音」讓所有已載入播放器同時無聲（再按一次恢復聲音）、「全部停止」讓所有已載入播放器同時停止播放。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。「重診斷」會重新測試播放器有沒有回應。</div>
+    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；輕觸螢幕恢復。「全部靜音」讓所有已載入播放器同時無聲（再按一次恢復聲音）、「全部暫停」讓所有已載入播放器同時暫停（停在原位、之後可繼續播）。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。「重診斷」會重新測試播放器有沒有回應。</div>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
        上線時還原此 section＋nav 按鈕＋副標「名人」即可；app.js 接線已做元素存在 guards） -->
@@ -5789,7 +5789,9 @@ function ytMuteAllToggle() {
   if (btn) btn.textContent = ytMutedAll ? '取消靜音' : '全部靜音';
 }
 function ytStopAll() {
-  for (const h of ytLoadedHosts()) ytCmd(h, 'stopVideo');
+  // v1.9.38：改用 pauseVideo——stopVideo 會倒回 0 秒（使用者實測「從頭來」），
+  //           暫停停在原位、之後可按播放器播放鍵續看
+  for (const h of ytLoadedHosts()) ytCmd(h, 'pauseVideo');
 }
 function ytProgUrl(hostSel) {
   const inp = $(YT_HOST_INPUT[hostSel]);
