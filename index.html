@@ -525,8 +525,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.10.3</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.10.3（2026-12-17）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.10.4</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.10.4（2026-12-18）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -5909,6 +5909,25 @@ function ytPlayAll() {
   //           iOS 允許由此觸發播放）
   for (const h of ytLoadedHosts()) ytCmd(h, 'playVideo');
 }
+// v1.10.4：iOS 27 系統行為——通知中心完全拉開時系統會暫停影片（聲音還會續幾秒才停，
+//           右側控制中心則不會）。App 端補救：頁面一變隱藏（通知中心拉開／切 App／鎖屏）
+//           就立刻全部靜音＋暫停；回到前景只解除靜音、不自動播放，由使用者自己按播放。
+//           若使用者本來就手動靜音中（🔇），則完全不動作，避免覆蓋其選擇。
+//           注意：屬 best-effort——可視狀態事件有觸發才來得及送指令。
+let ytHideAutoMuted = false;
+function ytOnVisibilityGuard() {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      const hosts = ytLoadedHosts();
+      if (!hosts.length || ytMutedAll) return; // 沒有播放器、或已手動靜音：不動作
+      ytHideAutoMuted = true;
+      for (const h of hosts) { ytCmd(h, 'mute'); ytCmd(h, 'pauseVideo'); }
+    } else if (ytHideAutoMuted) {
+      ytHideAutoMuted = false;
+      for (const h of ytLoadedHosts()) ytCmd(h, 'unMute');
+    }
+  });
+}
 // v1.10.3（測試版）：App 內迷你播放器——按播放器列的 🔽 把該播放器 host 變成右下角固定小窗。
 //           做法：只加 .yt-mini class（iframe 不搬出 DOM、不 reload，聲音不中斷）；
 //           同時只允許一支迷你（按另一支的 🔽 會先還原前一支）；按「🔼 放大」或再按同一顆 🔽 還原。
@@ -6289,6 +6308,7 @@ const App = {
     $('#yt-cc-sel').addEventListener('change', refreshYoutubeCc); // v1.9.30 換播放器時更新鈕文字
     refreshYoutubeCc(); // v1.9.30：開機依 localStorage 顯示鈕文字
     initBlackout(); // v1.9.34：全黑聽聲音（遮罩輕觸恢復）
+    ytOnVisibilityGuard(); // v1.10.4：通知中心拉開（頁面變隱藏）→全部靜音＋暫停；回前景→解除靜音待手動播放
     initTabsAutoHide(); // v1.9.35：YouTube 分頁看影片時分頁條自動隱藏（往下滑又出現）
     // v1.9.39：診斷列已自 HTML 移除（任務達成、使用者裁示隱藏）；握手邏輯留在背景跑
     //           （ytDiagStart→「有回應」時觸發續播），#btn-yt-diag 接線一併拆除
