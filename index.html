@@ -460,6 +460,49 @@ tr:last-child td { border-bottom: none; }
   touch-action: manipulation;
 }
 
+/* ===== v1.10.3（測試版）：App 內迷你播放器——把播放器 host 固定到右下角小窗（只改 CSS、iframe 不搬動不 reload，聲音不中斷） ===== */
+.panel.yt-mini {
+  position: fixed !important;
+  right: 10px;
+  bottom: calc(54px + env(safe-area-inset-bottom, 0px));
+  width: min(46vw, 200px);
+  aspect-ratio: 16 / 9;
+  height: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  z-index: 9000;
+  background: #000;
+  border: 1px solid rgba(0, 0, 0, .4);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .45);
+}
+.panel.yt-mini iframe {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+#yt-mini-restore {
+  position: fixed;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 9001;
+  padding: 6px 14px;
+  font-size: 13px;
+  border-radius: 999px;
+  background: rgba(28, 28, 30, .88);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+}
+#yt-mini-restore[hidden] { display: none; }
+/* 迷你播放器懸浮中、人在別的分頁：保留 #tab-video 渲染（不能 display:none，否則 iframe 可能被 iOS 暫停），
+   只把其他子元素藏起來、高度歸零，讓固定的迷你播放器照樣懸浮出聲 */
+#tab-video.yt-mini-bg { display: block !important; height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+#tab-video.yt-mini-bg > * { display: none !important; }
+#tab-video.yt-mini-bg > .yt-mini { display: block !important; }
+
 </style>
 <script>
 /* v1.8.0 黑灰模式：首繪前套用已儲存主題，避免淺色閃一下 */
@@ -482,8 +525,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.10.2</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.10.2（2026-12-17）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.10.3</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.10.3（2026-12-17）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -667,22 +710,23 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><div class="btn-row"><button id="btn-yt-play" class="icon-btn" title="全部播放：所有已載入播放器同時開始播放" aria-label="全部播放">▶▶</button><button id="btn-yt-mute" class="icon-btn" title="全部靜音：所有已載入播放器同時無聲（再按一次恢復聲音）" aria-label="全部靜音">🔊</button><button id="btn-yt-stop" class="icon-btn" title="全部暫停：所有已載入播放器同時暫停（停在原位、之後可繼續播）" aria-label="全部暫停">⏸</button></div></div>
     </div>
     <!-- v1.9.25：輸入欄標籤移除（aria-label 保留無障礙名稱）、三播放器上下間距壓到極限（列 margin:0、host 僅留左右內距） -->
+    <!-- v1.10.3（測試版）：每支播放器列加縮小鈕（🔽）把播放器縮成右下角懸浮小窗、留在 App 內切分頁也繼續播音 -->
     <div class="row" style="margin:0;">
       <div class="field"><input type="url" id="yt-url" aria-label="影片網址" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><div class="btn-row"><button id="btn-yt-load" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-load" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><button id="btn-yt-mini" class="icon-btn" title="縮小成懸浮小窗（留在 App 內切分頁也繼續播放；按「放大」還原）" aria-label="縮小播放器">🔽</button><a class="btn-link icon-btn" id="yt-open" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
     <div class="panel" id="yt-frame-host" style="padding:0 12px;"></div>
     <div class="row" style="margin:0;">
       <div class="field"><input type="url" id="yt-url2" aria-label="影片網址 2" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><div class="btn-row"><button id="btn-yt-load2" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open2" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-load2" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><button id="btn-yt-mini2" class="icon-btn" title="縮小成懸浮小窗（留在 App 內切分頁也繼續播放；按「放大」還原）" aria-label="縮小播放器 2">🔽</button><a class="btn-link icon-btn" id="yt-open2" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
     <div class="panel" id="yt-frame-host2" style="padding:0 12px;"></div>
     <div class="row" style="margin:0;">
       <div class="field"><input type="url" id="yt-url3" aria-label="影片網址 3" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><button id="btn-yt-mini3" class="icon-btn" title="縮小成懸浮小窗（留在 App 內切分頁也繼續播放；按「放大」還原）" aria-label="縮小播放器 3">🔽</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
     <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
-    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；長按螢幕約 0.7 秒恢復（單下點到不會退出，防誤觸）。「全部播放」讓所有已載入播放器同時開始播放、「全部靜音」同時無聲（再按一次恢復聲音）、「全部暫停」同時暫停（停在原位、之後可繼續播）。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。</div>
+    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；長按螢幕約 0.7 秒恢復（單下點到不會退出，防誤觸）。「全部播放」讓所有已載入播放器同時開始播放、「全部靜音」同時無聲（再按一次恢復聲音）、「全部暫停」同時暫停（停在原位、之後可繼續播）。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。「🔽」把該播放器縮成右下角懸浮小窗（留在 App 內切到別的分頁也會繼續播放聲音；再按一次或按下方「🔼 放大」還原；同時只會有一支懸浮小窗）。</div>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
        上線時還原此 section＋nav 按鈕＋副標「名人」即可；app.js 接線已做元素存在 guards） -->
@@ -695,6 +739,8 @@ tr:last-child td { border-bottom: none; }
 <div id="status">星曆初始化中…</div>
 <!-- v1.9.34：全黑模式遮罩（按鈕元素，長按約 0.7 秒才恢復、單下誤觸不退出；預設隱藏） -->
 <button type="button" id="blackout" hidden aria-label="長按恢復畫面"><span id="blackout-hint" aria-hidden="true">長按恢復</span></button>
+<!-- v1.10.3（測試版）：迷你播放器懸浮中顯示的「放大」鈕（按了還原、回到 YouTube 分頁原位） -->
+<button type="button" id="yt-mini-restore" hidden title="放大播放器回到 YouTube 分頁原位" aria-label="放大播放器">🔼 放大</button>
 <script type="module">
 // ===== @astrologer/ephemera ephemeris.mjs（內嵌） =====
 // ephemeris.mjs -- JavaScript wrapper for the ephemeris*.wasm modules
@@ -5600,7 +5646,7 @@ function toggleYoutubeCc() {
 let tabsAutoHideLastY = 0;
 function tabsAutoHideEligible() {
   const sec = $('#tab-video');
-  if (!sec || sec.classList.contains('hidden')) return false;
+  if (!sec || sec.classList.contains('hidden') || sec.classList.contains('yt-mini-bg')) return false;
   return !!document.querySelector('#yt-frame-host iframe, #yt-frame-host2 iframe, #yt-frame-host3 iframe');
 }
 function updateTabsAutoHide() {
@@ -5863,6 +5909,46 @@ function ytPlayAll() {
   //           iOS 允許由此觸發播放）
   for (const h of ytLoadedHosts()) ytCmd(h, 'playVideo');
 }
+// v1.10.3（測試版）：App 內迷你播放器——按播放器列的 🔽 把該播放器 host 變成右下角固定小窗。
+//           做法：只加 .yt-mini class（iframe 不搬出 DOM、不 reload，聲音不中斷）；
+//           同時只允許一支迷你（按另一支的 🔽 會先還原前一支）；按「🔼 放大」或再按同一顆 🔽 還原。
+//           切到其他分頁時 #tab-video 不 display:none，改 yt-mini-bg（見 style.css）保留渲染、只露迷你窗。
+let ytMiniHostSel = null;
+function ytMiniSyncTab() {
+  const tv = $('#tab-video');
+  if (!tv) return;
+  const act = document.querySelector('.tab.active');
+  const onVideo = !!act && act.dataset.tab === 'video';
+  if (ytMiniHostSel && !onVideo) {
+    tv.classList.remove('hidden');
+    tv.classList.add('yt-mini-bg');
+  } else {
+    tv.classList.remove('yt-mini-bg');
+    if (!onVideo) tv.classList.add('hidden');
+  }
+  updateTabsAutoHide(); // v1.9.35：分頁條隱藏資格跟著更新（yt-mini-bg 不算在 YouTube 分頁）
+}
+function ytMiniClose() {
+  if (ytMiniHostSel) {
+    const h = $(ytMiniHostSel);
+    if (h) h.classList.remove('yt-mini');
+  }
+  ytMiniHostSel = null;
+  const rb = $('#yt-mini-restore');
+  if (rb) rb.hidden = true;
+  ytMiniSyncTab();
+}
+function ytMiniToggle(hostSel) {
+  if (ytMiniHostSel === hostSel) { ytMiniClose(); return; }
+  if (ytMiniHostSel) ytMiniClose();
+  const host = $(hostSel);
+  if (!host || !host.querySelector('iframe')) return; // 尚未載入播放器：按了沒作用
+  host.classList.add('yt-mini');
+  ytMiniHostSel = hostSel;
+  const rb = $('#yt-mini-restore');
+  if (rb) rb.hidden = false;
+  ytMiniSyncTab();
+}
 function ytProgUrl(hostSel) {
   const inp = $(YT_HOST_INPUT[hostSel]);
   return inp ? String(inp.value || '').trim() : '';
@@ -5923,6 +6009,7 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
     if (!String(raw).trim()) saveYoutubeLast(inputSel, ''); // v1.9.28：清空輸入欄＝清掉記住值
     ytDiagStop(hostSel); ytDiagState[hostSel] = 'idle'; ytDiagRefresh(); // v1.9.36
     ytResetMuteState(); // v1.9.37
+    if (ytMiniHostSel === hostSel) ytMiniClose(); // v1.10.3：迷你中的播放器被換成錯誤訊息 → 先還原關閉迷你窗
     return;
   }
   let embed = 'https://www.youtube.com/embed/' + id +
@@ -5984,6 +6071,7 @@ function switchTab(name) {
   if (name === 'transit') { renderTimeline(); drawTransitWheel(); }
   if (name === 'prog') drawProgWheel();
   if (name === 'natal') drawWheelNow(); // 分頁切回時重配畫布尺寸（v1.4.4 星盤輪；v1.7.0 流年／推運輪同步）
+  ytMiniSyncTab(); // v1.10.3（測試版）：迷你播放器懸浮中切分頁——保留 #tab-video 渲染，只露迷你窗
   updateTabsAutoHide(); // v1.9.35：切分頁時重算分頁條隱藏狀態（切離 YouTube 分頁一定顯示）
 }
 
@@ -6210,6 +6298,11 @@ const App = {
     $('#btn-yt-mute').addEventListener('click', ytMuteAllToggle); // v1.9.37：全部靜音／取消靜音
     $('#btn-yt-stop').addEventListener('click', ytStopAll); // v1.9.37：全部停止播放
     window.addEventListener('message', ytProgressOnMessage); // v1.9.37：收 infoDelivery 記播放進度
+    // v1.10.3（測試版）：迷你播放器——三顆 🔽 縮小鈕＋「🔼 放大」還原鈕
+    $('#btn-yt-mini').addEventListener('click', () => ytMiniToggle('#yt-frame-host'));
+    $('#btn-yt-mini2').addEventListener('click', () => ytMiniToggle('#yt-frame-host2'));
+    $('#btn-yt-mini3').addEventListener('click', () => ytMiniToggle('#yt-frame-host3'));
+    $('#yt-mini-restore').addEventListener('click', ytMiniClose);
     // v1.9.33：音量滑桿接線與 window message 監聽已移除（iPhone 實測沒作用，使用者裁示移除）
     // 名人查詢（靜態內建清單，v1.7.0 暫緩：HTML 未含名人分頁時略過接線）
     if ($('#btn-cel-lookup')) {
