@@ -58,11 +58,11 @@ header { padding: 12px 16px 10px; background: var(--card); border-bottom: 1px so
 /* v1.9.34：全黑模式（只聽聲音）——固定黑色遮罩蓋住整個畫面；遮罩本身是元素，輕觸即恢復畫面 */
 #blackout { position: fixed; inset: 0; z-index: 99999; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: #000; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #blackout[hidden] { display: none; }
-/* v1.9.41：長按恢復提示——平時完全透明，按住才淡入極暗文字＋進度條（約 0.9 秒跑完＝退出黑幕） */
+/* v1.10.2：長按恢復提示——平時完全透明，按住才淡入極暗文字＋進度條（約 0.7 秒跑完＝退出黑幕） */
 #blackout-hint { display: inline-block; font-size: 13px; letter-spacing: 2px; color: #555; opacity: 0; pointer-events: none; transition: opacity .25s; }
 #blackout-hint::after { content: ''; display: block; height: 2px; width: 0; margin: 10px auto 0; background: #555; border-radius: 1px; }
 #blackout.holding #blackout-hint { opacity: 1; }
-#blackout.holding #blackout-hint::after { animation: blackout-hold .9s linear forwards; }
+#blackout.holding #blackout-hint::after { animation: blackout-hold .7s linear forwards; }
 @keyframes blackout-hold { to { width: 100%; } }
 html.blackout-on, html.blackout-on body { overflow: hidden; overscroll-behavior: none; background: #000; }
 .head-text { flex: 1 1 220px; min-width: 0; }
@@ -482,8 +482,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.10.1</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.10.1（2026-12-17）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.10.2</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.10.2（2026-12-17）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -660,7 +660,7 @@ tr:last-child td { border-bottom: none; }
     </div>
     <!-- v1.9.34：全黑模式——按「全黑聽聲音」後黑色遮罩蓋住整個畫面、YouTube 聲音繼續播放；長按遮罩（v1.9.41）恢復 -->
     <div class="row" style="margin:0 0 6px;">
-      <div class="field"><div class="btn-row"><button id="btn-blackout" title="畫面全黑、YouTube 聲音繼續播放（長按螢幕約 1 秒恢復）">全黑聽聲音</button></div></div>
+      <div class="field"><div class="btn-row"><button id="btn-blackout" title="畫面全黑、YouTube 聲音繼續播放（長按螢幕約 0.7 秒恢復）">全黑聽聲音</button></div></div>
     </div>
     <!-- v1.9.40：控制列改圖示鈕（使用者說文字按鈕醜）——▶▶全部播放／🔊全部靜音（靜音中變 🔇）／⏸全部暫停；title 與 aria-label 保留全名 -->
     <div class="row" style="margin:0 0 6px;">
@@ -682,7 +682,7 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
     </div>
     <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
-    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；長按螢幕約 1 秒恢復（單下點到不會退出，防誤觸）。「全部播放」讓所有已載入播放器同時開始播放、「全部靜音」同時無聲（再按一次恢復聲音）、「全部暫停」同時暫停（停在原位、之後可繼續播）。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。</div>
+    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；長按螢幕約 0.7 秒恢復（單下點到不會退出，防誤觸）。「全部播放」讓所有已載入播放器同時開始播放、「全部靜音」同時無聲（再按一次恢復聲音）、「全部暫停」同時暫停（停在原位、之後可繼續播）。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。</div>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
        上線時還原此 section＋nav 按鈕＋副標「名人」即可；app.js 接線已做元素存在 guards） -->
@@ -693,7 +693,7 @@ tr:last-child td { border-bottom: none; }
   </div></details>
 </main>
 <div id="status">星曆初始化中…</div>
-<!-- v1.9.34：全黑模式遮罩（按鈕元素，長按約 0.9 秒才恢復、單下誤觸不退出；預設隱藏） -->
+<!-- v1.9.34：全黑模式遮罩（按鈕元素，長按約 0.7 秒才恢復、單下誤觸不退出；預設隱藏） -->
 <button type="button" id="blackout" hidden aria-label="長按恢復畫面"><span id="blackout-hint" aria-hidden="true">長按恢復</span></button>
 <script type="module">
 // ===== @astrologer/ephemera ephemeris.mjs（內嵌） =====
@@ -5629,10 +5629,10 @@ function initTabsAutoHide() {
 //           另外在開啟時把 theme-color 轉黑（Android／iOS 主畫面 PWA 狀態列同步變黑）
 //           並請求 Screen Wake Lock，避免螢幕自動休眠而中斷聲音。
 // v1.9.41：使用者實測「黑幕過一段時間突然被點開」——螢幕持續亮著時，任何一下誤觸
-//           都會打中全螢幕遮罩按鈕而退出黑幕；改為「長按 0.9 秒才退出」（按住時才顯示
+//           都會打中全螢幕遮罩按鈕而退出黑幕；改為「長按 0.7 秒才退出」（按住時才顯示
 //           極暗的「長按恢復」提示＋進度條），並補上 Wake Lock 釋放後自動重搶
-//           （release 事件、visibilitychange、每 2 秒巡檢）。
-const BLACKOUT_HOLD_MS = 900;
+//           （release 事件、visibilitychange、每 2 秒巡檢）。v1.10.2：長按門檻 0.9→0.7 秒。
+const BLACKOUT_HOLD_MS = 700;
 let blackoutPrevTheme = null;
 let blackoutWakeLock = null;
 let blackoutWakePending = false;
