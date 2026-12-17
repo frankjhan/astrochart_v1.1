@@ -525,8 +525,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.10.4</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.10.4（2026-12-18）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.10.5</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.10.5（2026-12-18）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -5914,19 +5914,35 @@ function ytPlayAll() {
 //           就立刻全部靜音＋暫停；回到前景只解除靜音、不自動播放，由使用者自己按播放。
 //           若使用者本來就手動靜音中（🔇），則完全不動作，避免覆蓋其選擇。
 //           注意：屬 best-effort——可視狀態事件有觸發才來得及送指令。
+// v1.10.5：實測 visibilitychange 在通知中心凍結情境沒有觸發（系統直接 suspend、不發事件）。
+//           補掛其他生命周期事件當觸發點：pagehide／freeze／blur（進背景）與
+//           pageshow／focus（回前景）。哪個事件早一步觸發就有機會送指令；全沒觸發也無害。
 let ytHideAutoMuted = false;
+function ytHideGuardMutePause() {
+  const hosts = ytLoadedHosts();
+  if (!hosts.length || ytMutedAll) return; // 沒有播放器、或已手動靜音：不動作
+  ytHideAutoMuted = true;
+  for (const h of hosts) { ytCmd(h, 'mute'); ytCmd(h, 'pauseVideo'); }
+}
+function ytHideGuardUnmute() {
+  if (!ytHideAutoMuted) return; // 只解除「自動靜音」，不覆蓋使用者手動選擇
+  ytHideAutoMuted = false;
+  for (const h of ytLoadedHosts()) ytCmd(h, 'unMute');
+}
 function ytOnVisibilityGuard() {
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      const hosts = ytLoadedHosts();
-      if (!hosts.length || ytMutedAll) return; // 沒有播放器、或已手動靜音：不動作
-      ytHideAutoMuted = true;
-      for (const h of hosts) { ytCmd(h, 'mute'); ytCmd(h, 'pauseVideo'); }
-    } else if (ytHideAutoMuted) {
-      ytHideAutoMuted = false;
-      for (const h of ytLoadedHosts()) ytCmd(h, 'unMute');
-    }
+    if (document.visibilityState === 'hidden') ytHideGuardMutePause();
+    else ytHideGuardUnmute();
   });
+  // v1.10.5：其他可能先一步觸發的生命周期事件（best-effort）
+  for (const t of [window, document]) {
+    t.addEventListener('pagehide', ytHideGuardMutePause);
+    t.addEventListener('pageshow', ytHideGuardUnmute);
+    t.addEventListener('freeze', ytHideGuardMutePause);
+    t.addEventListener('resume', ytHideGuardUnmute);
+    t.addEventListener('blur', ytHideGuardMutePause);
+    t.addEventListener('focus', ytHideGuardUnmute);
+  }
 }
 // v1.10.3（測試版）：App 內迷你播放器——按播放器列的 🔽 把該播放器 host 變成右下角固定小窗。
 //           做法：只加 .yt-mini class（iframe 不搬出 DOM、不 reload，聲音不中斷）；
@@ -6308,7 +6324,7 @@ const App = {
     $('#yt-cc-sel').addEventListener('change', refreshYoutubeCc); // v1.9.30 換播放器時更新鈕文字
     refreshYoutubeCc(); // v1.9.30：開機依 localStorage 顯示鈕文字
     initBlackout(); // v1.9.34：全黑聽聲音（遮罩輕觸恢復）
-    ytOnVisibilityGuard(); // v1.10.4：通知中心拉開（頁面變隱藏）→全部靜音＋暫停；回前景→解除靜音待手動播放
+    ytOnVisibilityGuard(); // v1.10.4／v1.10.5：進背景→全部靜音＋暫停；回前景→解除靜音待手動播放（visibilitychange＋pagehide／freeze／blur 多觸發點）
     initTabsAutoHide(); // v1.9.35：YouTube 分頁看影片時分頁條自動隱藏（往下滑又出現）
     // v1.9.39：診斷列已自 HTML 移除（任務達成、使用者裁示隱藏）；握手邏輯留在背景跑
     //           （ytDiagStart→「有回應」時觸發續播），#btn-yt-diag 接線一併拆除
