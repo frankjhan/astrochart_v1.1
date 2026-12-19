@@ -242,6 +242,39 @@ tr:last-child td { border-bottom: none; }
 .pill .tg.kong { border: 1px solid var(--muted); border-radius: 999px; padding: 0 4px; margin-left: 3px; } /* v1.8.9：空亡徽章（地支逢本命空亡） */
 .pill .yr { color: var(--muted); font-size: 11px; margin-left: 4px; } /* v1.8.10：大運西元起運年（ages 後小字） */
 .sel-line { font-size: 13px; margin: 4px 0; }
+/* ---- v1.11.0：八字解讀說明（日主特質／五行強弱與喜用／十神；術語＋白話開關，比照占星 .plain-on） ---- */
+.bazi-interp { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
+.bazi-interp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 6px; }
+.bazi-interp-title { font-size: 14px; font-weight: 600; }
+.bazi-interp-note { font-size: 11px; color: var(--muted); flex: 1 1 auto; }
+.bazi-plain-toggle {
+  flex: none;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--plain-bg);
+  color: var(--plain-fg);
+}
+.bazi-plain-toggle:active { opacity: 0.7; }
+.bazi-plain-toggle.active { background: var(--plain-fg); color: var(--plain-bg); }
+.bazi-i-block { margin: 8px 0; }
+.bazi-i-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+.bazi-i-tech,
+.bazi-i-plain { margin: 3px 0; font-size: 1em; line-height: 1.7; }
+/* 白話行預設隱藏；.plain-on 開啟時白話在上、術語句以較小灰字並列在下 */
+.bazi-interp .bazi-i-plain { display: none; }
+.bazi-interp.plain-on .bazi-i-plain { display: block; }
+.bazi-interp.plain-on .bazi-i-tech { color: var(--muted); font-size: 0.85em; margin-top: 4px; }
+.bazi-i-present { font-size: 12px; color: var(--muted); margin: 4px 0; }
+.bazi-god-list { margin: 4px 0 0; padding: 0; list-style: none; }
+.bazi-god { border-top: 1px dashed var(--line); padding: 6px 0; font-size: 1em; }
+.bazi-god:first-child { border-top: none; }
+.bazi-god-head { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.bazi-god-mark { font-size: 11px; color: var(--accent); border: 1px solid var(--tint-line); border-radius: 999px; padding: 0 6px; background: var(--tint); }
+/* v1.12.0：運勢推移內的大運／流年解讀（沿用 .bazi-interp 白話開關） */
+.bazi-fortune-interp { margin: 8px 0 10px; }
+.bazi-fortune-block + .bazi-fortune-block { border-top: 1px dashed var(--line); padding-top: 8px; }
+.bazi-fortune-interp + .qy { margin-top: 8px; }
 /* ---- 階段④ 塔羅 ---- */
 .tarot-head { font-weight: 600; margin: 8px 0; }
 .tarot-actions { margin: 4px 0 8px; }
@@ -482,8 +515,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.10.2</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.10.2（2026-12-17）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.12.0</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.12.0（2026-12-19）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -636,8 +669,8 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><span class="field-label">複製</span><button class="copy-btn" id="btn-bazi-copy" disabled title="複製四柱（年柱／月柱／日柱／時柱）">複製命盤時辰</button></div>
       <div class="field"><label>　</label><span class="sub">大運以出生時區之年柱陰陽＋性別判定順逆</span></div>
     </div>
-    <details class="card"><summary>八字命盤（四柱・十神・藏干・五行）</summary><div class="panel" id="bazi-chart"></div></details>
-    <details class="card"><summary>運勢推移（大運・流年・流月・流日／時）</summary><div class="panel" id="bazi-fortune"></div></details>
+    <details class="card"><summary>八字命盤（四柱・十神・藏干・五行・解讀說明）</summary><div class="panel" id="bazi-chart"></div></details>
+    <details class="card"><summary>運勢推移（大運・流年解讀・流月・流日／時）</summary><div class="panel" id="bazi-fortune"></div></details>
   </section>
   <section id="tab-tarot" class="hidden">
     <div class="row">
@@ -3127,7 +3160,262 @@ function pillFortune(pillar) {
     + branchHtml(pillar.branch) + `<span class="tg">${branchGod}</span>`;
 }
 
-// 本命八字：四柱表（天干／十神／地支／藏干）＋日主＋五行計數
+// ---- v1.11.0：八字解讀說明（核心版：日主特質、五行強弱與喜用方向、十神基本說明）----
+// 比照占星解讀的白話開關：每段同時提供「術語（.bazi-i-tech）」與「白話（.bazi-i-plain）」，
+// 預設只顯示術語；按「白話」鈕後 .bazi-interp 加 .plain-on（白話在上、術語以較小灰字並列在下）。
+// 切換事件由 app.js 委派 #bazi-chart 的 .bazi-plain-toggle。內容為規則式文字，不依賴引擎新增欄位。
+const STEM_TRAITS = {
+  甲: {
+    tech: '日主甲木，屬陽木，如參天大樹：有向上生長的企圖心，正直、有擔當，喜歡開創與帶領；缺點是較不願低頭、容易一意孤行，需要金來修剪、火來展現。',
+    plain: '你像一棵一直往上長的大樹：有目標、有骨氣，願意扛責任，也喜歡帶著大家一起往前。要留意的是有時太硬、太想贏，記得聽聽別人的建議，並把想法實際做出成果。',
+  },
+  乙: {
+    tech: '日主乙木，屬陰木，如花草藤蔓：柔和、細膩、適應力強，善於借力與協調；缺點是容易猶豫、依賴環境，需要陽光與支柱才能舒展。',
+    plain: '你像柔軟又有韌性的花草：心思細、懂得看場合，遇到變化也能找到自己的出路。你適合在有支持的環境裡發揮，記得對自己多一點信心，別太容易跟著別人搖擺。',
+  },
+  丙: {
+    tech: '日主丙火，屬陽火，如太陽：熱情、外向、光明磊落，樂於照顧人、感染力強；缺點是性急、容易三分鐘熱度，需要水來調節、木來持續添柴。',
+    plain: '你像太陽一樣：開朗、直接、有溫度，在人群裡很容易被看見，也願意把光分給別人。要留意的是脾氣來得快、耐心有限，事情衝太快時記得停一下、把步調穩住。',
+  },
+  丁: {
+    tech: '日主丁火，屬陰火，如燭火燈光：溫柔、細心、感受力強，內斂而專注，善於在細節中照亮別人；缺點是心思敏感、容易多慮，需要穩定的環境與適度的空間。',
+    plain: '你像一盞小燈：安靜、貼心、觀察細微，常常在關鍵時刻帶給身邊的人溫暖。你比較敏感，容易想太多或受氣氛影響，記得給自己留一點安靜充電的時間。',
+  },
+  戊: {
+    tech: '日主戊土，屬陽土，如高山厚土：穩重、講信用、包容力強，做事重原則與實際，能承擔大事；缺點是較固執、動作偏慢，需要木來疏通、水來潤澤。',
+    plain: '你像一座厚實的大山：可靠、有耐心、說到做到，也願意照顧身邊的人。要留意的是有時太堅持自己的做法、不太願意變通，記得偶爾聽聽別人的想法，讓心情和腳步都流動一下。',
+  },
+  己: {
+    tech: '日主己土，屬陰土，如田園沃土：溫和、務實、善於孕育與照顧，能包容也懂得變通；缺點是容易操心、想太多，需要適時放鬆與清楚的界線。',
+    plain: '你像一塊肥沃的田地：親切、踏實，願意默默照顧別人，也很會把事情打理好。你常把別人的事放在心上，容易累積壓力，記得也要留一些力氣給自己。',
+  },
+  庚: {
+    tech: '日主庚金，屬陽金，如刀劍鋼鐵：果斷、講義氣、行動力強，重原則、不怕挑戰；缺點是較剛硬、說話直接，需要火來鍛鍊、水來柔化。',
+    plain: '你像一把鍛造過的鋼刀：乾脆、夠朋友、敢衝敢當，遇到困難也不輕易退縮。要留意的是講話太直、脾氣偏硬，柔軟一點反而能讓你的力量用得更長久。',
+  },
+  辛: {
+    tech: '日主辛金，屬陰金，如珠寶首飾：細緻、敏銳、重視質感與體面，審美與表達力佳；缺點是自尊心強、較敏感，需要水來淘洗、避免過度琢磨。',
+    plain: '你像一件精緻的飾品：注重細節、有品味，對美感和別人的態度都很敏銳。你比較在意面子，也容易因為小事受傷，記得別對自己太苛刻。',
+  },
+  壬: {
+    tech: '日主壬水，屬陽水，如江河大海：聰慧、豪邁、視野開闊，適應力與行動力強，喜歡自由與變化；缺點是容易衝動、定性不足，需要土來築堤、木來引導。',
+    plain: '你像一條奔流的大河：聰明、大方、想法多，喜歡探索新鮮的事物，到哪裡都能應變。要留意的是有時衝得太快、計畫趕不上變化，記得幫自己設個停靠的岸。',
+  },
+  癸: {
+    tech: '日主癸水，屬陰水，如雨露溪水：溫潤、細膩、直覺與想像力豐富，善於觀察與滲透；缺點是情緒多變、容易想太多，需要陽光與穩定的支持。',
+    plain: '你像清晨的雨露：溫柔、細心、直覺很準，常常能感受到別人沒說出口的情緒。你容易因為想太多而心情起伏，記得讓自己多曬曬太陽、和信任的人聊聊。',
+  },
+};
+
+// 十神字典（順序：比肩→劫財→食神→傷官→偏財→正財→七殺→正官→偏印→正印；對應 bazi.js tenGod）
+const TEN_GOD_ORDER = ['比肩', '劫財', '食神', '傷官', '偏財', '正財', '七殺', '正官', '偏印', '正印'];
+const TEN_GOD_TEXT = {
+  比肩: {
+    tech: '與日主同五行、同陰陽，主自我、獨立、同輩競爭與合作。',
+    plain: '和你同一種能量、同一種性質：重視自己的步調，也容易和同輩互相較勁。',
+  },
+  劫財: {
+    tech: '與日主同五行、異陰陽，主行動力、社交、分財與競爭。',
+    plain: '和你同一種能量、但性質相反：行動快、講義氣，也容易因朋友或衝動而花錢。',
+  },
+  食神: {
+    tech: '日主所生、同陰陽，主食祿、才藝、溫和表達與享樂。',
+    plain: '你把能量往外用在喜歡的事情上：懂得享受生活、表達溫和，常有口福和才藝。',
+  },
+  傷官: {
+    tech: '日主所生、異陰陽，主創意、鋒芒、挑戰規範與表現欲。',
+    plain: '你的點子多、表達直接，不喜歡被規矩綁住，適合靠才華和創意發揮。',
+  },
+  偏財: {
+    tech: '日主所剋、同陰陽，主流動之財、人脈、機會財與慷慨。',
+    plain: '你對賺錢機會和朋友人脈很敏銳，資源來得快，也要留意花得快。',
+  },
+  正財: {
+    tech: '日主所剋、異陰陽，主固定收入、務實理財與責任感。',
+    plain: '你重視穩定收入和踏實累積，花錢有計畫，做事講實際。',
+  },
+  七殺: {
+    tech: '剋日主、同陰陽，主壓力、魄力、競爭與突破。',
+    plain: '外在壓力對你來說常是動力，敢衝敢承擔，但要小心別把自己逼太緊。',
+  },
+  正官: {
+    tech: '剋日主、異陰陽，主規矩、名聲、責任與管理。',
+    plain: '你重視規矩、信用和名聲，適合在制度裡承擔責任，容易得到別人信任。',
+  },
+  偏印: {
+    tech: '生日主、同陰陽，主直覺、偏門學問與獨立思考。',
+    plain: '你的直覺敏銳、喜歡研究特別的領域，思考獨立，有時會想得比較多。',
+  },
+  正印: {
+    tech: '生日主、異陰陽，主學養、庇蔭、關懷與穩定。',
+    plain: '你喜歡學習、重視精神層面，也容易得到長輩或貴人照顧，心地較溫和。',
+  },
+};
+
+// v1.12.0：大運／流年白話用——十神在「這段運勢」的代表事項（不重複十神名稱，白話不得出現術語）
+const TEN_GOD_PERIOD_PLAIN = {
+  比肩: '和自己的步調、同輩之間的相處與合作會變得重要',
+  劫財: '行動和社交變多，朋友往來熱絡，也要留意衝動花費',
+  食神: '表達、才藝、享受生活與口福這類事情會變多',
+  傷官: '創意和表達欲變強，會想挑戰規矩、照自己的方式做',
+  偏財: '賺錢機會、人脈和資源流動變快，花費也可能跟著增加',
+  正財: '重心會放在穩定收入、踏實累積和日常責任',
+  七殺: '壓力和挑戰增加，但也會激起魄力和突破的動力',
+  正官: '規矩、名聲、責任和職位相關的事會浮上檯面',
+  偏印: '直覺、研究和比較冷門的學習會變多，也容易想得比較深',
+  正印: '學習、被照顧、貴人與穩定的支持變多',
+};
+
+// 五行相生（我生）與相剋（我剋）對照；生我／剋我以反查取得
+const ELEMENT_GENERATES = { WOOD: 'FIRE', FIRE: 'EARTH', EARTH: 'METAL', METAL: 'WATER', WATER: 'WOOD' };
+const ELEMENT_CONTROLS = { WOOD: 'EARTH', EARTH: 'WATER', WATER: 'FIRE', FIRE: 'METAL', METAL: 'WOOD' };
+
+function elementGenerating(el) {
+  return ELEMENT_ORDER.find((k) => ELEMENT_GENERATES[k] === el) || el;
+}
+function elementControlling(el) {
+  return ELEMENT_ORDER.find((k) => ELEMENT_CONTROLS[k] === el) || el;
+}
+
+// 日主特質（術語＋白話）；未知天干回 null
+function baziStemTrait(glyph) {
+  return STEM_TRAITS[glyph] || null;
+}
+
+// 五行強弱與喜用方向（簡化規則：天干＋地支藏干計數）
+// 幫身＝同我（比劫）＋生我（印星）；耗洩＝我生（食傷）＋我剋（財星）＋剋我（官殺）
+//   幫身 ＞ 耗洩 → 偏旺（身強）：喜我生、我剋、剋我；忌同我、生我
+//   幫身 ＜ 耗洩 → 偏弱（身弱）：喜生我、同我；忌我生、我剋、剋我
+//   幫身 ＝ 耗洩 → 中和：以計數最少者為喜用、最多者為忌（全平均則無明顯喜忌）
+function baziBalance(chart) {
+  const glyph = chart && chart.dayMaster ? chart.dayMaster.glyph : '';
+  const me = STEM_ELEMENT[glyph] || 'EARTH';
+  const cnt = (el) => (chart.elementCounts && chart.elementCounts[el]) || 0;
+  const groups = {
+    same: { el: me, n: cnt(me), label: '同我', role: '比劫' },
+    resource: { el: elementGenerating(me), n: cnt(elementGenerating(me)), label: '生我', role: '印星' },
+    output: { el: ELEMENT_GENERATES[me], n: cnt(ELEMENT_GENERATES[me]), label: '我生', role: '食傷' },
+    wealth: { el: ELEMENT_CONTROLS[me], n: cnt(ELEMENT_CONTROLS[me]), label: '我剋', role: '財星' },
+    officer: { el: elementControlling(me), n: cnt(elementControlling(me)), label: '剋我', role: '官殺' },
+  };
+  const help = groups.same.n + groups.resource.n;
+  const drain = groups.output.n + groups.wealth.n + groups.officer.n;
+  let state;
+  let favorable;
+  let avoid;
+  if (help > drain) {
+    state = 'strong';
+    favorable = [groups.output.el, groups.wealth.el, groups.officer.el];
+    avoid = [groups.same.el, groups.resource.el];
+  } else if (help < drain) {
+    state = 'weak';
+    favorable = [groups.resource.el, groups.same.el];
+    avoid = [groups.output.el, groups.wealth.el, groups.officer.el];
+  } else {
+    state = 'balanced';
+    const counts = ELEMENT_ORDER.map(cnt);
+    const min = Math.min(...counts);
+    const max = Math.max(...counts);
+    if (min === max) {
+      favorable = [];
+      avoid = [];
+    } else {
+      favorable = ELEMENT_ORDER.filter((el) => cnt(el) === min);
+      avoid = ELEMENT_ORDER.filter((el) => cnt(el) === max);
+    }
+  }
+  return { dmElement: me, groups, help, drain, state, favorable, avoid };
+}
+
+// 解讀區塊 HTML（附加在四柱表與五行計數之後；掛在 #bazi-chart 內）
+function renderBaziInterpretation(chart) {
+  const dm = chart.dayMaster || { glyph: '戊', yang: true };
+  const dmEl = STEM_ELEMENT[dm.glyph] || 'EARTH';
+  const dmName = ELEMENT_LABEL[dmEl];
+  const isYang = typeof dm.yang === 'boolean'
+    ? dm.yang
+    : STEM_GLYPH_ORDER.indexOf(dm.glyph) % 2 === 0;
+  const yy = isYang ? '陽' : '陰';
+  const trait = STEM_TRAITS[dm.glyph] || STEM_TRAITS['戊'];
+  const bal = baziBalance(chart);
+  const g = bal.groups;
+  const nm = (el) => ELEMENT_LABEL[el];
+
+  // 五行強弱：術語版（含四類關係計數與喜忌）／白話版（不用十神與生剋術語）
+  const parts = `同我${nm(g.same.el)} ${g.same.n} ＋ 生我${nm(g.resource.el)} ${g.resource.n} ＝ 幫身 ${bal.help}；`
+    + `我生${nm(g.output.el)} ${g.output.n} ＋ 我剋${nm(g.wealth.el)} ${g.wealth.n} ＋ 剋我${nm(g.officer.el)} ${g.officer.n} ＝ 耗洩 ${bal.drain}`;
+  const supportPlain = `${nm(g.same.el)} ${g.same.n}、${nm(g.resource.el)} ${g.resource.n}，共 ${bal.help}`;
+  const drainPlain = `${nm(g.output.el)} ${g.output.n}、${nm(g.wealth.el)} ${g.wealth.n}、${nm(g.officer.el)} ${g.officer.n}，共 ${bal.drain}`;
+  let balTech;
+  let balPlain;
+  if (bal.state === 'strong') {
+    balTech = `日主${dm.glyph}${dmName}：${parts}。幫身 ＞ 耗洩（${bal.help} ＞ ${bal.drain}），日主偏旺。`
+      + `喜用：${nm(g.output.el)}（我生）、${nm(g.wealth.el)}（我剋）、${nm(g.officer.el)}（剋我）；`
+      + `忌：${nm(g.same.el)}（同我）、${nm(g.resource.el)}（生我）。`;
+    balPlain = `命盤中支撐自己的力量（${supportPlain}）比消耗自己的力量（${drainPlain}）多，屬於能量偏充足的類型。`
+      + `方向建議：多發揮表達與行動（${nm(g.output.el)}）、重視實際成果與資源（${nm(g.wealth.el)}）、`
+      + `給自己一點規範和挑戰（${nm(g.officer.el)}）；少再加重同類的依靠與過多的照顧（${nm(g.same.el)}、${nm(g.resource.el)}）。`;
+  } else if (bal.state === 'weak') {
+    balTech = `日主${dm.glyph}${dmName}：${parts}。幫身 ＜ 耗洩（${bal.help} ＜ ${bal.drain}），日主偏弱。`
+      + `喜用：${nm(g.resource.el)}（生我）、${nm(g.same.el)}（同我）；`
+      + `忌：${nm(g.output.el)}（我生）、${nm(g.wealth.el)}（我剋）、${nm(g.officer.el)}（剋我）。`;
+    balPlain = `命盤中支撐自己的力量（${supportPlain}）比消耗自己的力量（${drainPlain}）少，屬於能量偏弱、需要補給的類型。`
+      + `方向建議：多給自己休息、學習與被照顧的空間（${nm(g.resource.el)}）、多和同伴並肩或尋求支持（${nm(g.same.el)}）；`
+      + `少再過度消耗自己（${nm(g.output.el)}、${nm(g.wealth.el)}、${nm(g.officer.el)}）。`;
+  } else {
+    const balancedHint = `幫身 ＝ 耗洩（${bal.help} ＝ ${bal.drain}），日主中和。`;
+    if (bal.favorable.length === 0) {
+      balTech = `日主${dm.glyph}${dmName}：${parts}。${balancedHint}五行計數平均，無明顯喜忌，重在流通平衡。`;
+      balPlain = '命盤中支撐自己的力量和消耗自己的力量一樣多，而且五行分佈平均，屬於能量平衡的類型；建議保持生活的流動與彈性，順勢而為。';
+    } else {
+      balTech = `日主${dm.glyph}${dmName}：${parts}。${balancedHint}`
+        + `喜用：${bal.favorable.map(nm).join('、')}（計數最少）；忌：${bal.avoid.map(nm).join('、')}（計數最多）。`;
+      balPlain = '命盤中支撐自己的力量和消耗自己的力量差不多，屬於能量相對平衡的類型；'
+        + `建議保持五行的流動，多留意較少的（${bal.favorable.map(nm).join('、')}），避免（${bal.avoid.map(nm).join('、')}）過多。`;
+    }
+  }
+
+  // 本盤十神出現次數（四柱天干＋地支藏干；日干自身計為比肩）
+  const godCounts = {};
+  const addGod = (name) => { if (name) godCounts[name] = (godCounts[name] || 0) + 1; };
+  (chart.pillars || []).forEach((p) => {
+    addGod(p.stemTenGod);
+    (p.hidden || []).forEach((h) => addGod(h.tenGod));
+  });
+  const present = TEN_GOD_ORDER.filter((name) => godCounts[name]);
+  const presentLine = present.length
+    ? '本盤四柱與藏干出現的十神：' + present.map((name) => `${name} ${godCounts[name]}`).join('、') + '。'
+    : '本盤無十神資料。';
+
+  let godsHtml = '';
+  for (const name of TEN_GOD_ORDER) {
+    const t = TEN_GOD_TEXT[name];
+    const n = godCounts[name] || 0;
+    godsHtml += '<li class="bazi-god"><div class="bazi-god-head"><b>' + name + '</b>'
+      + (n ? '<span class="bazi-god-mark">本盤 ' + n + '</span>' : '')
+      + '</div>'
+      + '<p class="bazi-i-plain">' + t.plain + '</p>'
+      + '<p class="bazi-i-tech">' + t.tech + '</p></li>';
+  }
+
+  return '<div class="bazi-interp">'
+    + '<div class="bazi-interp-head"><span class="bazi-interp-title">八字解讀說明</span>'
+    + '<span class="bazi-interp-note">五行強弱以四柱天干＋藏干計數簡化判斷，僅供參考</span>'
+    + '<button class="bazi-plain-toggle" type="button" aria-pressed="false" title="切換白話說明（與術語並列）">白話</button></div>'
+    + '<div class="bazi-i-block"><div class="bazi-i-title">日主特質：<b style="color:' + ELEMENT_COLORS[dmEl] + '">' + dm.glyph + '</b>'
+    + dmName + '（' + yy + dmName + '）</div>'
+    + '<p class="bazi-i-plain">' + trait.plain + '</p>'
+    + '<p class="bazi-i-tech">' + trait.tech + '</p></div>'
+    + '<div class="bazi-i-block"><div class="bazi-i-title">五行強弱與喜用方向</div>'
+    + '<p class="bazi-i-plain">' + balPlain + '</p>'
+    + '<p class="bazi-i-tech">' + balTech + '</p></div>'
+    + '<div class="bazi-i-block"><div class="bazi-i-title">十神說明</div>'
+    + '<p class="bazi-i-present">' + presentLine + '</p>'
+    + '<ul class="bazi-god-list">' + godsHtml + '</ul></div>'
+    + '</div>';
+}
+
+// 本命八字：四柱表（天干／十神／地支／藏干）＋日主＋五行計數＋解讀說明（v1.11.0）
 function renderBaziChart(chart) {
   const names = ['年柱', '月柱', '日柱', '時柱'];
   let html = '';
@@ -3171,6 +3459,8 @@ function renderBaziChart(chart) {
     html += `<span class="ec" style="border-color:${ELEMENT_COLORS[el]}">${ELEMENT_LABEL[el]} ${n}</span>`;
   }
   html += '</div>';
+  // v1.11.0：日主特質、五行強弱與喜用方向、十神說明（術語＋白話開關，比照占星）
+  html += renderBaziInterpretation(chart);
   return html;
 }
 
@@ -3178,7 +3468,150 @@ function pad2(v) {
   return String(v).padStart(2, '0');
 }
 
+// ---- v1.12.0：大運與流年解讀（依所選大運／流年干支十神＋本盤喜忌簡化判斷，術語＋白話開關）----
+// 比照命盤解讀：預設只顯示術語；按「白話」鈕後 .bazi-interp 加 .plain-on（白話在上、術語並列在下）。
+// 切換事件由 app.js 委派 #bazi-fortune 的 .bazi-plain-toggle（與命盤解讀各自獨立）。
+const GROUP_PLAIN = {
+  比劫: '同伴與支持',
+  印星: '休息、學習與被照顧',
+  食傷: '表達與行動',
+  財星: '實際成果與資源',
+  官殺: '規範與挑戰',
+};
+
+function elementGroupOf(bal, el) {
+  return Object.values(bal.groups).find((g) => g.el === el) || null;
+}
+
+function elementVerdictOf(bal, el) {
+  if (bal.favorable.includes(el)) return 'favor';
+  if (bal.avoid.includes(el)) return 'avoid';
+  return 'neutral';
+}
+
+// 天干＋地支各自落在喜用／所忌／中性 → 整體基調（六種）
+const FORTUNE_TONE_TECH = {
+  great: '天干與地支都落在喜用，助力較明顯。',
+  good: '天干與地支以喜用與中性為主，整體偏順。',
+  mixed: '天干與地支一喜一忌，助力與消耗並存。',
+  neutral: '天干與地支都屬中性，運勢平穩。',
+  caution: '天干與地支以中性與所忌為主，需多留意消耗。',
+  avoid: '天干與地支都落在所忌，阻力較明顯，宜守成。',
+};
+
+const FORTUNE_TONE_PLAIN = {
+  great: '這段時間帶來的能量和你的命盤很合拍，做事情比較容易得到助力，可以把握機會往前推進；不過順的時候也要留意節奏，別一次衝太快。',
+  good: '這段時間整體偏順，帶來的能量有一部分能幫上忙、有一部分比較中性；把力氣放在有幫助的方向，成果會比較明顯。',
+  mixed: '這段時間有助力也有消耗，順的時候和卡住的時候會交錯出現；順的時候多累積成果，卡住的時候先放慢、調整步調。',
+  neutral: '這段時間的能量比較中性，不太加分也不太扣分，重點是保持生活的流動與彈性，順勢調整。',
+  caution: '這段時間帶來的能量有一部分需要多花心力應付，容易覺得有點卡；建議先顧好基本盤，把重心放在有幫助的方向，不必勉強硬衝。',
+  avoid: '這段時間帶來的能量和你比較不合拍，容易覺得負擔重、事情推進得比較慢；適合守成、整理和充電，少做高風險的決定，等節奏轉順再出手。',
+};
+
+function fortuneGuideTech(bal) {
+  if (bal.state === 'balanced') {
+    if (!bal.favorable.length) return '本盤五行平均，無明顯喜忌，重在流通平衡。';
+    return `本盤中和：喜用 ${bal.favorable.map((el) => ELEMENT_LABEL[el]).join('、')}（計數最少）；`
+      + `忌 ${bal.avoid.map((el) => ELEMENT_LABEL[el]).join('、')}（計數最多）。`;
+  }
+  const fmt = (el) => {
+    const gr = elementGroupOf(bal, el);
+    return `${ELEMENT_LABEL[el]}（${gr ? gr.label : ''}）`;
+  };
+  return `本盤喜用：${bal.favorable.map(fmt).join('、')}；忌：${bal.avoid.map(fmt).join('、')}。`;
+}
+
+function fortuneGuidePlain(bal) {
+  const names = (arr) => arr.map((el) => ELEMENT_LABEL[el]).join('、');
+  if (bal.state === 'balanced') {
+    if (!bal.favorable.length) return '命盤五行分佈平均，沒有特別偏好的方向，保持流動與彈性就好。';
+    return `命盤中比較少的是${names(bal.favorable)}，可以多留意；比較多的是${names(bal.avoid)}，盡量不要再往上加。`;
+  }
+  const fav = bal.favorable.map((el) => {
+    const gr = elementGroupOf(bal, el);
+    return `${ELEMENT_LABEL[el]}（${gr ? GROUP_PLAIN[gr.role] : ''}）`;
+  }).join('、');
+  return `比較有幫助的方向是${fav}；需要克制的是${names(bal.avoid)}，少再往那些方向加重。`;
+}
+
+function fortuneToneKey(favorN, avoidN) {
+  if (favorN === 2) return 'great';
+  if (favorN === 1 && avoidN === 0) return 'good';
+  if (favorN === 1 && avoidN === 1) return 'mixed';
+  if (avoidN === 2) return 'avoid';
+  if (avoidN === 1) return 'caution';
+  return 'neutral';
+}
+
+function fortuneBlockHtml(kind, entry, bal) {
+  const pillar = entry.pillar;
+  const stemGlyph = pillar.stem.glyph;
+  const branchGlyph = pillar.branch.glyph;
+  const stemEl = STEM_ELEMENT[stemGlyph] || 'EARTH';
+  const branchEl = BRANCH_ELEMENT[branchGlyph] || 'EARTH';
+  const stemGod = pillar.stemTenGod || '';
+  const branchGod = (pillar.hidden && pillar.hidden[0] && pillar.hidden[0].tenGod) || '';
+  const stemGroup = elementGroupOf(bal, stemEl);
+  const branchGroup = elementGroupOf(bal, branchEl);
+  const stemVerdict = elementVerdictOf(bal, stemEl);
+  const branchVerdict = elementVerdictOf(bal, branchEl);
+  const favorN = (stemVerdict === 'favor' ? 1 : 0) + (branchVerdict === 'favor' ? 1 : 0);
+  const avoidN = (stemVerdict === 'avoid' ? 1 : 0) + (branchVerdict === 'avoid' ? 1 : 0);
+  const tone = fortuneToneKey(favorN, avoidN);
+  const verdictTech = { favor: '喜用', avoid: '所忌', neutral: '中性' };
+
+  // 術語：逐項列干支五行、十神、生剋關係與本盤喜忌，再給整體基調與本盤喜用／忌
+  const stemTech = `天干${stemGlyph}${ELEMENT_LABEL[stemEl]}：`
+    + (TEN_GOD_TEXT[stemGod] ? `十神為${stemGod}，` : '')
+    + (stemGroup ? `五行關係為${stemGroup.label}（${stemGroup.role}），` : '')
+    + `在本盤屬${verdictTech[stemVerdict]}。`;
+  const branchTech = `地支${branchGlyph}${ELEMENT_LABEL[branchEl]}：`
+    + (TEN_GOD_TEXT[branchGod] ? `主氣十神為${branchGod}，` : '')
+    + (branchGroup ? `五行關係為${branchGroup.label}（${branchGroup.role}），` : '')
+    + `在本盤屬${verdictTech[branchVerdict]}。`;
+  const tech = stemTech + branchTech + `整體：${FORTUNE_TONE_TECH[tone]}${fortuneGuideTech(bal)}`;
+
+  // 白話：不出現十神／生剋術語，只說這段時間的重點與方向
+  const timeframe = kind === 'major' ? '這十年' : '這一年';
+  const periodPlain = (god) => TEN_GOD_PERIOD_PLAIN[god] || '這股能量會比較明顯';
+  const plain = `${timeframe}的天干是${stemGlyph}${ELEMENT_LABEL[stemEl]}：${periodPlain(stemGod)}。`
+    + `地支是${branchGlyph}${ELEMENT_LABEL[branchEl]}：${periodPlain(branchGod)}。`
+    + `${FORTUNE_TONE_PLAIN[tone]}${fortuneGuidePlain(bal)}`;
+
+  const gz = colorGzText(stemGlyph + branchGlyph);
+  const title = kind === 'major'
+    ? `大運：${entry.label}${entry.startYear ? `（${entry.startYear}年起）` : ''} ${gz}`
+    : `流年：${entry.label} ${gz}`;
+  return `<div class="bazi-i-block bazi-fortune-block" data-fortune="${kind}">`
+    + `<div class="bazi-i-title">${title}</div>`
+    + `<p class="bazi-i-plain">${plain}</p>`
+    + `<p class="bazi-i-tech">${tech}</p>`
+    + `</div>`;
+}
+
+// 所選大運＋流年解讀（未傳本命盤時向後相容，不輸出；無所選大運時提示尚未起運）
+function renderFortuneInterpretation(f, natal) {
+  if (!natal || !natal.pillars || natal.pillars.length !== 4) return '';
+  const selMajor = (f.major || []).find((m) => m.selected);
+  const selYear = (f.years || []).find((y) => y.selected);
+  if (!selMajor && !selYear) return '';
+  const bal = baziBalance(natal);
+  let blocks = '';
+  blocks += selMajor
+    ? fortuneBlockHtml('major', selMajor, bal)
+    : '<p class="bazi-i-present">尚未起運：目前尚未進入第一步大運，暫無所選大運可解讀。</p>';
+  blocks += selYear
+    ? fortuneBlockHtml('year', selYear, bal)
+    : '<p class="bazi-i-present">目前無所選流年可解讀。</p>';
+  return '<div class="bazi-interp bazi-fortune-interp">'
+    + '<div class="bazi-interp-head"><span class="bazi-interp-title">大運與流年解讀</span>'
+    + '<span class="bazi-interp-note">依所選大運、流年與本盤喜忌簡化判斷，僅供參考</span>'
+    + '<button class="bazi-plain-toggle" type="button" aria-pressed="false" title="切換白話說明（與術語並列）">白話</button></div>'
+    + blocks + '</div>';
+}
+
 // 運勢推移摘要：沖合刑害分析（v1.8.5，需傳本命盤）、起運日期、大運十步、所選年流月、所選日／時
+// v1.12.0：所選大運／流年解讀（術語＋白話）加在沖合刑害分析之後、「起運：」之前
 function renderFortuneSummary(f, natal) {
   const s = f.startDate;
   let html = '';
@@ -3199,6 +3632,9 @@ function renderFortuneSummary(f, natal) {
       html += '</div>';
     }
   }
+
+  // v1.12.0：所選大運／流年解讀（接在沖合刑害分析之後、起運資訊之前）
+  html += renderFortuneInterpretation(f, natal);
 
   html += `<p class="qy">起運：${s.year}-${pad2(s.month)}-${pad2(s.day)} ${pad2(s.hour)}:${pad2(s.minute)}（${f.forward ? '順行' : '逆行'}）</p>`;
 
@@ -6154,6 +6590,22 @@ const App = {
       select: (idx) => { state.progWheelSel = idx; },
       draw: drawProgWheel,
     });
+    // v1.11.0／v1.12.0：八字解讀「白話」開關（命盤＋運勢推移的大運流年解讀；
+    // 比照占星：白話在上、術語以較小灰字並列在下；只在各自容器委派，非全域監聽）
+    const bindBaziPlainToggle = (root) => {
+      if (!root) return;
+      root.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('.bazi-plain-toggle');
+        if (!btn) return;
+        const block = btn.closest('.bazi-interp');
+        if (!block) return;
+        const on = block.classList.toggle('plain-on');
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', String(on));
+      });
+    };
+    bindBaziPlainToggle($('#bazi-chart'));
+    bindBaziPlainToggle($('#bazi-fortune'));
     // 八字選擇器（階段③）：點擊流年／流月／流日／流時膠囊 → 釘選重算（calculateFortunes options）
     $('#bazi-fortune').addEventListener('click', (ev) => {
       const pill = ev.target.closest('.pill[data-year], .pill[data-month], .pill[data-day], .pill[data-hour]');
