@@ -515,8 +515,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.13.0</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.13.0（2026-12-19）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.13.1</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.13.1（2026-12-19）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -6299,45 +6299,56 @@ function ytPlayAll() {
   //           iOS 允許由此觸發播放）
   for (const h of ytLoadedHosts()) ytCmd(h, 'playVideo');
 }
-// v1.13.0：換片自動靜音（使用者裁示）——其中一支播放器換載新影片時，其他已載入播放器自動靜音；
-//           新影片載入完成後自動解除靜音還原（純自動、不保留手動靜音狀態）；
-//           載入失敗（找不到影片編號／禁止嵌入）→立即解除靜音還原。
-//           實作只用 ytCmd 的 postMessage 指令與新 iframe 自身的 load 事件（元素層監聽），
-//           未新增任何全域 window／document 監聽（v1.10.3～v1.10.6 退回教訓）。
-//           批次帶入（loadYoutubeBatch 連呼多次 loadYoutubeInto）以 pending 集合延後判定，
-//           全部新 iframe 都載入完成後才一次解除；30 秒逾時保底，避免永久靜音。
-const YT_SWAP_TIMEOUT_MS = 30000;
-const ytSwapPending = {}; // hostSel → true：該播放器新影片尚未載入完成
-let ytSwapCount = 0;      // 正在換片的播放器數（歸零＝全部換完）
-let ytSwapTimer = null;   // 逾時保底計時器
-function ytSwapBegin(hostSel) {
-  // 換片開始：先靜音其他已載入播放器（扣除正在換片的這支——它的舊框架馬上會被取代）
-  if (!ytSwapPending[hostSel]) { ytSwapPending[hostSel] = true; ytSwapCount += 1; }
-  for (const h of ytLoadedHosts()) {
-    if (h === hostSel) continue;
-    ytCmd(h, 'mute');
-  }
-  if (!ytSwapTimer) ytSwapTimer = setTimeout(ytSwapEnd, YT_SWAP_TIMEOUT_MS);
+// v1.13.1：片尾前預先靜音（使用者裁示，取代 v1.13.0 的「換片時才靜音」機制）——
+//           偵測到某支播放器剩餘播放時間 ≤5 秒（片尾前），立刻對所有已載入播放器全部靜音；
+//           恢復時機（裁示①）：該播放器換載新影片並真正開始播放（playerState＝1 且剩餘 >5 秒）
+//           →全部解除靜音；若舊片播完（playerState＝0）都沒有換新片→寬限期後自動解除還原，
+//           不會永久無聲。偵測只用既有 infoDelivery 播放進度訊息（v1.9.37 續播同一條通道），
+//           未新增任何全域 window／document 事件監聽（v1.10.3～v1.10.6 退回教訓）。
+const YT_PRE_END_SEC = 5;         // 片尾前幾秒觸發全部靜音
+const YT_PRE_END_GRACE_MS = 10000; // 舊片播完後等換新片的寬限期（逾時自動還原）
+let ytPreMuted = false;           // 目前處於片尾預先靜音狀態
+let ytPreEndHost = null;          // 觸發預先靜音的播放器（那片尾前 5 秒的影片所在）
+let ytPreEndTimer = null;         // 寬限期計時器
+function ytPreMuteStart(hostSel) {
+  // 片尾前 5 秒：全部靜音（含觸發的這支——裁示「馬上全部靜音」）、靜音鈕同步換 🔇
+  ytPreMuted = true;
+  ytPreEndHost = hostSel;
+  for (const h of ytLoadedHosts()) ytCmd(h, 'mute');
+  const btn = $('#btn-yt-mute');
+  if (btn) btn.textContent = '🔇';
+  ytMutedAll = true; // 與「全部靜音」鈕狀態一致（再按該鈕＝解除）
 }
-function ytSwapWatchLoad(hostSel) {
-  // 新 iframe 掛一次性 load 監聽（元素層、非全域監聽）；載入完成＝換片完成
-  const f = ytPlayerFrame(hostSel);
-  if (!f) { ytSwapLoadDone(hostSel); return; } // 理論上不致；保底直接結算
-  f.addEventListener('load', () => ytSwapLoadDone(hostSel), { once: true });
-}
-function ytSwapLoadDone(hostSel) {
-  if (!ytSwapPending[hostSel]) return; // 重複 load 事件（逾時結算後才抵達等）忽略
-  delete ytSwapPending[hostSel];
-  ytSwapCount -= 1;
-  if (ytSwapCount <= 0) ytSwapEnd();
-}
-function ytSwapEnd() {
-  // 換片結束（全部載入完成／失敗／逾時）：解除所有已載入播放器靜音、恢復聲音
-  if (ytSwapTimer) { clearTimeout(ytSwapTimer); ytSwapTimer = null; }
-  for (const k of Object.keys(ytSwapPending)) delete ytSwapPending[k];
-  ytSwapCount = 0;
+function ytPreMuteRestore() {
+  // 解除片尾預先靜音：所有已載入播放器恢復聲音、靜音鈕回 🔊
+  if (!ytPreMuted) return;
+  ytPreMuted = false;
+  ytPreEndHost = null;
+  if (ytPreEndTimer) { clearTimeout(ytPreEndTimer); ytPreEndTimer = null; }
   for (const h of ytLoadedHosts()) ytCmd(h, 'unMute');
-  ytResetMuteState(); // 靜音鈕回到 🔊（裁示：換片後不保留手動靜音狀態）
+  ytResetMuteState();
+}
+function ytPreEndGraceStart() {
+  // 觸發播放器被換載（舊片確定不會再送「播完」事件）或播完：起算寬限期，
+  // 期間新影片開始播放會立即還原；都沒換就自動還原（不永久無聲）
+  if (!ytPreMuted || ytPreEndTimer) return;
+  ytPreEndTimer = setTimeout(ytPreMuteRestore, YT_PRE_END_GRACE_MS);
+}
+function ytPreEndWatch(hostSel, info) {
+  // 每支播放器的 infoDelivery 進度訊息進來時呼叫（於 ytProgressOnMessage 內委派）
+  const d = info.duration;
+  if (typeof d !== 'number' || !(d > 0)) return; // duration 未知不判斷
+  const t = typeof info.currentTime === 'number' ? info.currentTime : 0;
+  const st = info.playerState;
+  const remain = d - t;
+  if (!ytPreMuted) {
+    // 播放中且剩餘 ≤5 秒 → 觸發全部靜音（每支播放器獨立偵測；已靜音中不重複觸發）
+    if (st === 1 && remain > 0 && remain <= YT_PRE_END_SEC) ytPreMuteStart(hostSel);
+    return;
+  }
+  if (hostSel !== ytPreEndHost) return; // 預先靜音期間只盯觸發的這支播放器
+  if (st === 1 && remain > YT_PRE_END_SEC) { ytPreMuteRestore(); return; } // 新影片開始播放→立即還原
+  if (st === 0) ytPreEndGraceStart(); // 舊片播完→寬限期（等換新片，逾時自動還原）
 }
 function ytProgUrl(hostSel) {
   const inp = $(YT_HOST_INPUT[hostSel]);
@@ -6351,6 +6362,7 @@ function ytProgressOnMessage(ev) {
     let msg = ev.data;
     if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch (e) { continue; } }
     if (!msg || msg.event !== 'infoDelivery' || !msg.info) continue;
+    ytPreEndWatch(hostSel, msg.info); // v1.13.1：片尾前 5 秒預先靜音偵測（含未播放／已播完狀態）
     const t = msg.info.currentTime;
     const playing = msg.info.playerState === 1;
     if (typeof t !== 'number' || !playing || t < YT_PROG_MIN_SEC) continue;
@@ -6378,18 +6390,16 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
   const url = youtubeUrlOf(raw);
   const id = youtubeVideoId(raw) || youtubeVideoId(url);
   const playlist = youtubePlaylistId(raw) || youtubePlaylistId(url);
-  ytSwapBegin(hostSel); // v1.13.0：先靜音其他播放器、等載入結果（失敗或載入完成後解除）
   if (!id && playlist) {
     let embed = 'https://www.youtube.com/embed/videoseries?list=' +
       encodeURIComponent(playlist) + '&autoplay=1';
     if (ccOn(inputSel)) embed = withCc(embed); // v1.9.30
     embed = withDiagApi(embed); // v1.9.36 診斷版：加 enablejsapi=1
     $(hostSel).innerHTML = renderYoutubeFrame(embed);
-    ytSwapWatchLoad(hostSel); // v1.13.0：新 iframe 載入完成→解除其他播放器靜音
     $(openSel).href = url;
     saveYoutubeLast(inputSel, raw); // v1.9.28
     ytDiagStart(hostSel); // v1.9.36：開始 handshake 診斷
-    ytResetMuteState(); // v1.9.37：換片後靜音鈕回到「全部靜音」
+    if (!ytPreMuted) ytResetMuteState(); // v1.9.37：換片後靜音鈕回到「全部靜音」（片尾預先靜音期間交由解除機制接管）
     for (const k of Object.keys(ytProgApplied)) if (k.indexOf(hostSel + '|') === 0) delete ytProgApplied[k]; // v1.9.37：重新載入可再續播
     return;
   }
@@ -6400,7 +6410,7 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
     $(openSel).href = url;
     if (!String(raw).trim()) saveYoutubeLast(inputSel, ''); // v1.9.28：清空輸入欄＝清掉記住值
     ytDiagStop(hostSel); ytDiagState[hostSel] = 'idle'; ytDiagRefresh(); // v1.9.36
-    ytSwapEnd(); // v1.13.0：載入失敗（無影片編號）→立即解除其他播放器靜音還原（內含靜音鈕重設）
+    if (ytPreMuted) ytPreMuteRestore(); // v1.13.1：載入失敗（無影片編號）→立即解除片尾預先靜音還原
     return;
   }
   let embed = 'https://www.youtube.com/embed/' + id +
@@ -6408,11 +6418,10 @@ function loadYoutubeInto(inputSel, hostSel, openSel) {
   if (ccOn(inputSel)) embed = withCc(embed); // v1.9.30
   embed = withDiagApi(embed); // v1.9.36 診斷版：加 enablejsapi=1
   $(hostSel).innerHTML = renderYoutubeFrame(embed);
-  ytSwapWatchLoad(hostSel); // v1.13.0：新 iframe 載入完成→解除其他播放器靜音
   $(openSel).href = url;
   saveYoutubeLast(inputSel, raw); // v1.9.28
   ytDiagStart(hostSel); // v1.9.36：開始 handshake 診斷
-  ytResetMuteState(); // v1.9.37：換片後靜音鈕回到「全部靜音」
+  if (!ytPreMuted) ytResetMuteState(); // v1.9.37：換片後靜音鈕回到「全部靜音」（片尾預先靜音期間交由解除機制接管）
   for (const k of Object.keys(ytProgApplied)) if (k.indexOf(hostSel + '|') === 0) delete ytProgApplied[k]; // v1.9.37：重新載入可再續播
 }
 function loadYoutube() { loadYoutubeInto('#yt-url', '#yt-frame-host', '#yt-open'); }
