@@ -524,8 +524,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.13.2</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.13.2（2026-12-19）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.13.3</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.13.3（2026-12-19）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -6363,20 +6363,28 @@ function ytPreEndWatch(hostSel, info) {
 //           偵測到的時間、再決定怎麼用）。資料來源與片尾前靜音同一條
 //           infoDelivery 進度訊息：播放中「⏱ 97秒」、暫停「⏸ 97秒」、
 //           片尾前預先靜音中「🔇 3秒」；新影片載入時清空。
+// v1.13.3：顯示改為持續性——YouTube 的 infoDelivery 偶爾會送 duration＝0
+//           （例如狀態切換、剛起播），v1.13.2 遇到 duration 未知就清空顯示，
+//           造成「顯示一下就消失」。改為各播放器快取最後有效的總長度：後續
+//           訊息就算 duration＝0 也沿用快取繼續顯示，只有重新載入才清空。
 const YT_CD_ID = { '#yt-frame-host': '#yt-cd', '#yt-frame-host2': '#yt-cd2', '#yt-frame-host3': '#yt-cd3' };
+const ytCdDur = {}; // v1.13.3：各播放器總長度快取（hostSel→秒）
 function ytCdRender(hostSel, info) {
   const el = $(YT_CD_ID[hostSel]);
   if (!el) return;
   const d = info.duration;
-  if (typeof d !== 'number' || !(d > 0)) { el.textContent = ''; return; } // duration 未知不顯示
+  if (typeof d === 'number' && d > 0) ytCdDur[hostSel] = d; // 更新快取
+  const last = ytCdDur[hostSel];
+  if (typeof last !== 'number' || !(last > 0)) return; // 從未收到過有效總長度→維持空白
   const t = typeof info.currentTime === 'number' ? info.currentTime : 0;
-  const remain = Math.max(0, Math.ceil(d - t));
+  const remain = Math.max(0, Math.ceil(last - t));
   let icon = info.playerState === 1 ? '⏱' : '⏸';
   if (ytPreMuted) icon = '🔇'; // 片尾前預先靜音中顯示靜音圖示
   el.textContent = icon + ' ' + remain + '秒';
 }
 function ytCdClear(hostSel) {
   // v1.13.2：載入新片／載入失敗時清空倒數顯示（新播放器送進度後自動重新顯示）
+  delete ytCdDur[hostSel]; // v1.13.3：一併清掉總長度快取（新片重新累計）
   const el = $(YT_CD_ID[hostSel]);
   if (el) el.textContent = '';
 }
