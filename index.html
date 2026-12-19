@@ -524,8 +524,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.13.9</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.13.9（2026-12-19）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.14.0</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.14.0（2026-12-19）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -6315,40 +6315,33 @@ function ytPlayAll() {
 //           >5 秒（新片起播、或換片後舊快取續算出大秒數）→全部解除靜音；舊片續播片尾
 //           或播完都沒有換新片→觸發靜音同時起算的 10 秒寬限期自動解除還原，不會永久無聲。
 // v1.13.9（裁示「我管他送什麼，直接給我禁音就對了」「直接從 15 秒算起」）：承諾制——第一筆
-//           剩餘進入 (0,15] 的訊息就把純計時器鎖死起算，其後任何混亂訊息（duration＝0、
-//           剩餘未知、剩餘＝0、新片總長、舊片延後訊息）都撤銷不了、也重排不了；計時器在
-//           剩餘 5 秒那刻直接全部禁音，解除只剩換片與手動重新載入。
-//           另修兩實測問題：①片尾暫停＋訊息持續時的靜音／還原迴路（已靜音錨點）②換片交接
-//           間「舊片最大秒數一直閃」（換片過渡鎖：偵測換片後 5 秒內舊片延後訊息整筆忽略）。
+//           剩餘進入 (0,15] 的訊息就把純計時器鎖死起算，其後任何混亂訊息都撤銷不了、也重排
+//           不了；計時器在剩餘 5 秒那刻直接全部禁音。另修兩實測問題：①片尾暫停＋訊息持續
+//           時的靜音／還原迴路（已靜音錨點）②換片交接間「舊片最大秒數一直閃」（換片過渡鎖）。
+// v1.14.0（裁示「你改成在15秒時直接去按『靜音按鈕』呢？這可以做到嗎，先做這樣就好」）：
+//           改為最簡單版本——剩餘首次進入 (0,15] 就「直接執行全部靜音」（等同按「全部靜音」
+//           鈕），移除 v1.13.5～v1.13.9 的保險絲、承諾計時器與診斷閃示機制。解除時機：靜音中
+//           收到剩餘 >15 秒訊息（新片起播）→立即還原；10 秒寬限期自動還原；換片／手動重新
+//           載入。保留：已靜音錨點（防片尾暫停＋訊息持續的靜音／還原迴路）、換片過渡鎖（防
+//           「舊片最大秒數一直閃」）、倒數顯示。
 //           偵測只用既有 infoDelivery 播放進度訊息（v1.9.37 續播同一條通道），未新增任何
 //           全域 window／document 事件監聽（v1.10.3～v1.10.6 退回教訓）。
-const YT_PRE_END_SEC = 5;         // 片尾前幾秒觸發全部靜音
+const YT_PRE_MUTE_SEC = 15;       // v1.14.0：剩餘首次進入 (0,15] →直接全部靜音（裁示「在15秒時直接去按靜音按鈕」）
 const YT_PRE_END_GRACE_MS = 10000; // 觸發靜音後等換新片的寬限期（v1.13.7 起觸發靜音同時起算；逾時自動還原）
 let ytPreMuted = false;           // 目前處於片尾預先靜音狀態
-let ytPreEndHost = null;          // 觸發預先靜音的播放器（那片尾前 5 秒的影片所在）
+let ytPreEndHost = null;          // 觸發預先靜音的播放器（那片尾前 15 秒的影片所在）
 let ytPreEndTimer = null;         // 寬限期計時器
-const YT_PRE_ARM_SEC = 15;        // v1.13.7：保險絲窗口由 8 秒寬到 15 秒（與診斷閃示對齊）；v1.13.8：排定不讀 playerState——剩餘 (0,15] 即排定，閃示那一刻保證已排定，其後訊息即使完全停頓也能自癒
-let ytPreArmTimer = null;         // v1.13.5：保險絲計時器（片尾訊息稀疏時的安全網）
-let ytPreArmHost = null;          // v1.13.5：保險絲排定的播放器
-let ytPreArmMs = 0;               // v1.13.5：保險絲排程毫秒（同一排程不重設）
-const YT_PRE_FLASH_SEC = 15;      // v1.13.6：診斷號誌——剩餘 15 秒時先閃示 🔇 一秒（不真靜音）
-let ytPreFlashTimer = null;       // v1.13.6：閃示計時器（一秒後回復正常圖示）
-let ytPreFlashHost = null;        // v1.13.6：正在閃示 🔇 的播放器
-const ytPreFlashDone = {};        // v1.13.6：各播放器「本片已閃示過」標誌（換片時清空）
-const ytCdInfo = {};              // v1.13.6：各播放器最後一筆進度訊息快取（閃示回復時重繪用）
 const ytPreEndDone = {};          // v1.13.9：各播放器「本片片尾已靜音過」錨點（寬限期還原時記最後 currentTime；換片／重新載入／位置移動時清除）——防止「片尾暫停＋訊息持續」時靜音／還原迴路
 const ytCdTrans = {};             // v1.13.9：各播放器換片過渡鎖（偵測到自動換片後 5 秒內只接受「總長有效＋currentTime 小」的訊息）——防止換片交接間舊片延後訊息讓「舊片最大秒數」反復閃現
 function ytPreMuteStart(hostSel) {
-  // 片尾前 5 秒：全部靜音（含觸發的這支——裁示「馬上全部靜音」）、靜音鈕同步換 🔇
-  ytPreArmClear(); // v1.13.5：已觸發→撤銷保險絲（避免重複觸發）
-  ytPreFlashCancel(); // v1.13.6：已觸發→撤銷閃示（倒數圖示交給片尾靜音分支）
+  // 片尾前（剩餘進入 (0,15]）：全部靜音（含觸發的這支——裁示「馬上全部靜音」）、靜音鈕同步換 🔇
   ytPreMuted = true;
   ytPreEndHost = hostSel;
   for (const h of ytLoadedHosts()) ytCmd(h, 'mute');
   const btn = $('#btn-yt-mute');
   if (btn) btn.textContent = '🔇';
   ytMutedAll = true; // 與「全部靜音」鈕狀態一致（再按該鈕＝解除）
-  ytPreEndGraceStart(); // v1.13.7：觸發靜音的同時起算寬限期——若靜音後訊息完全停止，寬限期照樣倒數→最遲 10 秒後必自動還原（新影片起播或剩餘 >5 秒的訊息仍會提前還原）
+  ytPreEndGraceStart(); // v1.13.7：觸發靜音的同時起算寬限期——若靜音後訊息完全停止，寬限期照樣倒數→最遲 10 秒後必自動還原（新影片起播或剩餘 >15 秒的訊息仍會提前還原；v1.14.0 閾門 5→15）
 }
 function ytPreMuteRestore(sameVideoEnd) {
   // 解除片尾預先靜音：所有已載入播放器恢復聲音、靜音鈕回 🔊。
@@ -6358,7 +6351,6 @@ function ytPreMuteRestore(sameVideoEnd) {
   const host = ytPreEndHost;
   ytPreMuted = false;
   ytPreEndHost = null;
-  ytPreArmClear(); // v1.13.5：已還原→撤銷保險絲
   if (ytPreEndTimer) { clearTimeout(ytPreEndTimer); ytPreEndTimer = null; }
   if (sameVideoEnd && host && typeof ytCdLastT[host] === 'number') ytPreEndDone[host] = ytCdLastT[host];
   for (const h of ytLoadedHosts()) ytCmd(h, 'unMute');
@@ -6369,52 +6361,6 @@ function ytPreEndGraceStart() {
   // 期間新影片開始播放會立即還原；都沒換就自動還原（不永久無聲）
   if (!ytPreMuted || ytPreEndTimer) return;
   ytPreEndTimer = setTimeout(() => ytPreMuteRestore(true), YT_PRE_END_GRACE_MS); // v1.13.9：寬限期到期＝同一支影片片尾→記已靜音錨點
-}
-function ytPreArmClear() {
-  // v1.13.5：撤銷片尾保險絲計時器（已觸發／已還原／換片／遠離片尾／已播完時呼叫；v1.13.8 起暫停不再是撤銷信號）
-  if (ytPreArmTimer) { clearTimeout(ytPreArmTimer); ytPreArmTimer = null; }
-  ytPreArmHost = null;
-  ytPreArmMs = 0;
-}
-function ytPreArmSchedule(hostSel, remain) {
-  // v1.13.9 承諾制（裁示「直接從 15 秒算起、5 秒就禁音、之後不要再讀」）：第一筆剩餘
-  // 進入 (0,15] 的訊息就把純計時器以（剩餘－5）秒鎖死起算——其後窗口內任何訊息都
-  // 不重排、不改變、不撤銷（duration＝0、剩餘未知、剩餘＝0、混亂大秒數全部無效）；
-  // 計時器在剩餘 5 秒那刻直接對所有播放器禁音。解除只剩：換片（ytCdClear）、手動
-  // 重新載入（ytCdClear）。（v1.13.8 的兩個洞：剩餘未知就撤保險絲、剩餘≤0 也撤
-  // →片尾安全網被拆＝5 秒沒靜音的主因。）
-  if (ytPreMuted) return; // 已靜音→不必排定
-  if (ytPreArmTimer && ytPreArmHost === hostSel) return; // 已承諾→鎖死，不隨後續訊息重排
-  const ms = Math.max(0, Math.round((remain - YT_PRE_END_SEC) * 1000));
-  ytPreArmClear();
-  ytPreArmHost = hostSel;
-  ytPreArmMs = ms;
-  ytPreArmTimer = setTimeout(() => {
-    ytPreArmTimer = null; ytPreArmHost = null; ytPreArmMs = 0;
-    if (ytPreMuted) return; // 已經其他路徑靜音→不重複觸發
-    if (!ytPlayerFrame(hostSel)) return; // 播放器已被換掉→不觸發
-    ytPreMuteStart(hostSel);
-  }, ms);
-}
-function ytPreFlashCancel() {
-  // v1.13.6：撤銷診斷閃示（真靜音觸發／換片時呼叫；倒數圖示由後續訊息重繪）
-  if (ytPreFlashTimer) { clearTimeout(ytPreFlashTimer); ytPreFlashTimer = null; }
-  ytPreFlashHost = null;
-}
-function ytPreFlashStart(hostSel) {
-  // v1.13.6：使用者診斷要求——剩餘 15 秒時先閃示 🔇 一秒（不真靜音、靜音鈕不變），
-  // 再回復正常圖示。看到閃示＝進度訊息通道與剩餘秒計算正常；剩餘 5 秒時才走
-  // 真正靜音流程（v1.13.5 放寬觸發＋保險絲）。同一時間只閃一支：其他播放器正在
-  // 閃示時本次跳過（「已閃」標誌不記），其後訊息進來若仍在窗口內會再閃。
-  if (ytPreFlashTimer) return;
-  ytPreFlashHost = hostSel;
-  ytPreFlashDone[hostSel] = true;
-  ytPreFlashTimer = setTimeout(() => {
-    ytPreFlashTimer = null;
-    const h = ytPreFlashHost;
-    ytPreFlashHost = null;
-    if (h && ytCdInfo[h]) ytCdRender(h, ytCdInfo[h]); // 回復：用最後一筆訊息重繪（⏱／⏸／🔇）
-  }, 1000);
 }
 function ytRemainSec(hostSel, info) {
   // v1.13.5：靜音偵測與倒數顯示共用的「剩餘秒單一來源」。v1.13.4 的偵測優先用
@@ -6433,47 +6379,36 @@ function ytRemainSec(hostSel, info) {
 }
 function ytPreEndWatch(hostSel, info) {
   // 每支播放器的 infoDelivery 進度訊息進來時呼叫（於 ytProgressOnMessage 內委派）
-  // v1.13.9「承諾制」（裁示「我管他送什麼，直接給我禁音就對了」「直接從 15 秒算起」）：
-  // 倒數本來就得讀進度訊息（app 沒有其他來源知道影片多長、播到哪——不讀就沒有倒數、
-  // 也不知道何時剩 5 秒），但第一筆剩餘進入 (0,15] 的訊息就把純計時器鎖死起算，其後任何
-  // 混亂訊息（duration＝0、剩餘未知、剩餘＝0、新片總長、剩餘 >15）都撤銷不了、也重排不了
-  // 承諾；解除只剩換片（ytCdClear）與手動重新載入（ytCdClear）。靜音中剩餘 >5 秒（新片
-  // 起播）立即還原；最遲由觸發靜音時已起算的 10 秒寬限期自動還原。
+  // v1.14.0（裁示「你改成在15秒時直接去按『靜音按鈕』呢？」）：倒數本來就得讀進度訊息
+  // （app 沒有其他來源知道影片多長、播到哪），剩餘首次進入 (0,15] →直接執行全部靜音
+  // （等同按「全部靜音」鈕），不用計時器、不用承諾、不閃示。解除時機：靜音中收到剩餘
+  // >15 秒訊息（新片起播、或換片後舊快取護衛續算出大秒數）→立即還原；觸發靜音同時起算
+  // 的 10 秒寬限期自動還原；換片／手動重新載入（ytCdClear）。
   const remain = ytRemainSec(hostSel, info);
   // v1.13.9 已靜音錨點位置檢查：放在最前面、任何進度訊息都檢查（不看剩餘秒數）——
   // 寬限期還原後位置移動（繼續播放 t 前進＞0.5 秒、或重播／往回跳／換片 t 後退＞30 秒）
-  // →清除錨點、允許重新承諾。若只在剩餘 ≤15 秒窗口內檢查，中間夾雜的大秒數訊息
+  // →清除錨點、允許重新觸發。若只在剩餘 ≤15 秒窗口內檢查，中間夾雜的大秒數訊息
   // （剩餘 >15）會跳過檢查→錨點殘留→之後回到片尾時被誤擋＝靜音漏觸發。
   const doneT = ytPreEndDone[hostSel];
   if (typeof doneT === 'number' && typeof info.currentTime === 'number') {
     const t0 = info.currentTime;
     if (t0 > doneT + 0.5 || t0 < doneT - 30) delete ytPreEndDone[hostSel];
   }
-  // 總長度真的未知（含舊片快取護衛失效）→不判斷；v1.13.9：也不碰保險絲——承諾中的計時器
-  // 不受影響（v1.13.8 在此撤銷保險絲→片尾收到 duration＝0 訊息時安全網被拆＝5 秒沒靜音的根因之一）。
+  // 總長度真的未知（含舊片快取護衛失效）→不判斷（維持現狀、不觸發也不還原）。
   if (remain === null) return;
   if (!ytPreMuted) {
     // v1.13.9 已靜音錨點：寬限期還原後、仍停在同一播放位置（片尾暫停＋訊息持續）→不再觸發，
     // 防止「靜音→10 秒寬限還原→訊息又進來→再靜音」迴路（位置移動已於上方清除錨點）。
-    if (typeof ytPreEndDone[hostSel] === 'number' && remain <= YT_PRE_ARM_SEC) return;
-    // v1.13.8 快速路徑：剩餘 (0,5] 秒→全部靜音，不讀任何狀態（播放／暫停／緩衝一律照觸發）。
-    if (remain > 0 && remain <= YT_PRE_END_SEC) { ytPreMuteStart(hostSel); return; }
-    // v1.13.6 診斷閃示：首次進入 5～15 秒窗口→閃示 🔇 一秒（不靜音、按鈕不變），
-    // 其後回復正常圖示；每片只閃一次（換片清除標誌）。
-    if (remain > YT_PRE_END_SEC && remain <= YT_PRE_FLASH_SEC && !ytPreFlashDone[hostSel]) {
-      ytPreFlashStart(hostSel);
-    }
-    // v1.13.9 承諾：剩餘 (0,15] 秒即排定純計時器在剩餘 5 秒那刻禁音；排定後任何訊息都
-    // 撤銷不了（剩餘＝0、剩餘未知、混亂大秒數全部無效；換片與手動載入由 ytCdClear 撤銷）。
-    // 剩餘 >15 的訊息也不碰承諾——錯誤禁音由「靜音中剩餘 >5 秒訊息」與 10 秒寬限期保底還原。
-    if (remain > 0 && remain <= YT_PRE_ARM_SEC) ytPreArmSchedule(hostSel, remain);
+    if (typeof ytPreEndDone[hostSel] === 'number' && remain <= YT_PRE_MUTE_SEC) return;
+    // v1.14.0：剩餘首次進入 (0,15] →直接全部靜音（不讀任何狀態——播放／暫停／緩衝一律照觸發）。
+    if (remain > 0 && remain <= YT_PRE_MUTE_SEC) { ytPreMuteStart(hostSel); return; }
     return;
   }
   if (hostSel !== ytPreEndHost) return; // 預先靜音期間只盯觸發的這支播放器
-  // v1.13.9：不讀狀態——剩餘 >5 秒代表新片起播（或換片後舊快取護衛續算出大秒數）
+  // v1.14.0：不讀狀態——剩餘 >15 秒代表新片起播（或換片後舊快取護衛續算出大秒數）
   // →立即還原（新片：不記已靜音錨點）；否則（舊片續播片尾或已播完）什麼都不做，
   // 最遲由寬限期自動還原。
-  if (remain > YT_PRE_END_SEC) ytPreMuteRestore(false);
+  if (remain > YT_PRE_MUTE_SEC) ytPreMuteRestore(false);
 }
 // v1.13.2：倒數顯示——各播放器網址列右側顯示剩餘播放秒數（使用者要求：先看
 //           偵測到的時間、再決定怎麼用）。資料來源與片尾前靜音同一條
@@ -6483,8 +6418,7 @@ function ytPreEndWatch(hostSel, info) {
 //           （例如狀態切換、剛起播），v1.13.2 遇到 duration 未知就清空顯示，
 //           造成「顯示一下就消失」。改為各播放器快取最後有效的總長度：後續
 //           訊息就算 duration＝0 也沿用快取繼續顯示，只有重新載入才清空。
-// v1.13.6：診斷號誌——剩餘 15 秒時先閃示 🔇 一秒（不真靜音、靜音鈕不變），其後
-//           回復正常圖示；剩餘 5 秒才走真正靜音流程。每支播放器每片只閃一次。
+// v1.14.0：移除 v1.13.6 的診斷閃示（改為剩餘 (0,15] 直接全部靜音，見上方區塊註解）。
 // v1.13.7：換片偵測——播放清單自動跳下一片時（currentTime 歸零、新片總長未到）
 //           清空舊片快取與顯示，不再閃現「舊片最大秒數」。
 // v1.13.9：換片過渡鎖——偵測到自動換片後 5 秒內，舊片延後訊息（挾帶舊總長或舊位置）
@@ -6493,7 +6427,6 @@ const YT_CD_ID = { '#yt-frame-host': '#yt-cd', '#yt-frame-host2': '#yt-cd2', '#y
 const ytCdDur = {}; // v1.13.3：各播放器總長度快取（hostSel→秒）
 const ytCdLastT = {}; // v1.13.7：各播放器上一筆 currentTime 快取（換片偵測用：總長未知＋大幅回退→自動換片）
 function ytCdRender(hostSel, info) {
-  ytCdInfo[hostSel] = info; // v1.13.6：快取最後一筆訊息（閃示回復時重繪用）
   const el = $(YT_CD_ID[hostSel]);
   if (!el) return;
   const d = info.duration;
@@ -6502,7 +6435,7 @@ function ytCdRender(hostSel, info) {
   // v1.13.7 換片偵測：播放清單自動跳下一片時，currentTime 歸零但新片總長還沒送到——
   // 若沿用舊片總長快取會閃現「舊片最大秒數」（實測 199 秒）後直接跳下一片。總長未知
   // 且 currentTime 較上一筆大幅回退（>30 秒）→判定自動換片：清空舊快取與顯示
-  // （ytCdClear 一併撤銷保險絲／閃示／已閃標誌），等新片第一筆有效訊息再重新顯示。
+  // （ytCdClear 一併清掉已靜音錨點與換片過渡鎖），等新片第一筆有效訊息再重新顯示。
   const lastT = ytCdLastT[hostSel];
   if (!dKnown && typeof info.currentTime === 'number' && typeof lastT === 'number' && lastT - t > 30) {
     ytCdClear(hostSel);
@@ -6516,19 +6449,14 @@ function ytCdRender(hostSel, info) {
   const remain = Math.max(0, Math.ceil(last - t));
   let icon = info.playerState === 1 ? '⏱' : '⏸';
   if (ytPreMuted) icon = '🔇'; // 片尾前預先靜音中顯示靜音圖示
-  else if (ytPreFlashHost === hostSel) icon = '🔇'; // v1.13.6：診斷閃示中（不真靜音）
   el.textContent = icon + ' ' + remain + '秒';
 }
 function ytCdClear(hostSel) {
   // v1.13.2：載入新片／載入失敗時清空倒數顯示（新播放器送進度後自動重新顯示）
   delete ytCdDur[hostSel]; // v1.13.3：一併清掉總長度快取（新片重新累計）
   delete ytCdLastT[hostSel]; // v1.13.7：一併清掉 currentTime 快取（換片偵測基準重來）
-  delete ytCdInfo[hostSel]; // v1.13.6：清掉最後訊息快取
-  delete ytPreFlashDone[hostSel]; // v1.13.6：換片→新片可再閃示
   delete ytPreEndDone[hostSel]; // v1.13.9：換片／手動重新載入→清掉「本片已靜音過」錨點（重看同片也能再觸發）
   delete ytCdTrans[hostSel]; // v1.13.9：手動重新載入→清掉換片過渡鎖（新播放器重新掛載；殘鎖會吞掉新播放器前幾筆訊息）
-  if (ytPreFlashHost === hostSel) ytPreFlashCancel(); // v1.13.6：換片→撤銷舊片的閃示
-  if (ytPreArmHost === hostSel) ytPreArmClear(); // v1.13.5：換片→撤銷舊片的保險絲排程
   const el = $(YT_CD_ID[hostSel]);
   if (el) el.textContent = '';
 }
@@ -6561,7 +6489,7 @@ function ytProgressOnMessage(ev) {
         delete ytCdTrans[hostSel]; // 新片第一筆有效訊息→解鎖、照常處理
       }
     }
-    ytPreEndWatch(hostSel, msg.info); // v1.13.1：片尾前 5 秒預先靜音偵測（v1.13.9 起承諾制：進入 (0,15] 即承諾、混亂訊息撤不掉）
+    ytPreEndWatch(hostSel, msg.info); // v1.13.1：片尾前預先靜音偵測（v1.14.0 起：剩餘首次進入 (0,15] 即直接全部靜音）
     ytCdRender(hostSel, msg.info); // v1.13.2：網址列右側剩餘秒數倒數顯示
     const t = msg.info.currentTime;
     const playing = msg.info.playerState === 1;
