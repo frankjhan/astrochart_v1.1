@@ -524,8 +524,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.13.3</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.13.3（2026-12-19）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.13.4</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.13.4（2026-12-19）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -6345,9 +6345,21 @@ function ytPreEndGraceStart() {
 }
 function ytPreEndWatch(hostSel, info) {
   // 每支播放器的 infoDelivery 進度訊息進來時呼叫（於 ytProgressOnMessage 內委派）
-  const d = info.duration;
-  if (typeof d !== 'number' || !(d > 0)) return; // duration 未知不判斷
   const t = typeof info.currentTime === 'number' ? info.currentTime : 0;
+  // v1.13.4：YouTube 偶爾送 duration＝0（狀態切換、剛起播——與 v1.13.2 倒數顯示
+  //           消失是同一類訊息）。v1.13.1 這裡遇到 duration 未知就跳過不判斷，
+  //           若某支影片片尾 5 秒內的訊息恰好都是 duration＝0，就會漏掉觸發時機
+  //           ——使用者實測「有時有靜音、有時沒動作」的主因。改為與倒數顯示共用
+  //           同一份總長度快取（ytCdDur）：duration＝0 時沿用快取續算剩餘秒。
+  //           currentTime＜快取值的護衛：換片後新影片 currentTime 歸零、舊片快取
+  //           算出來的剩餘秒必然 ＞5，不會誤觸發；舊片快取只在「同一支片的瞬態
+  //           duration＝0」時派上用場。
+  let d = info.duration;
+  if (typeof d !== 'number' || !(d > 0)) {
+    const c = ytCdDur[hostSel];
+    d = (typeof c === 'number' && c > 0 && t < c) ? c : 0;
+  }
+  if (!(d > 0)) return; // 總長度真的未知（全新片、從未收過有效值）→不判斷
   const st = info.playerState;
   const remain = d - t;
   if (!ytPreMuted) {
