@@ -145,6 +145,11 @@ a.btn-link.icon-btn {
   line-height: 1;
   text-align: center;
 }
+/* v1.15.0：循環靜音測試鈕啟動中——綠底燈號式狀態顯示（預設圖示鈕皆藍底、綠底一看就知道循環中） */
+#btn-yt-cycle.cycle-on {
+  background: var(--ok-fg);
+  color: #fff;
+}
 a.btn-link {
   display: inline-block;
   font-size: 15px;
@@ -524,8 +529,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.14.0</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.14.0（2026-12-19）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.15.0</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.15.0（2026-12-20）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -705,8 +710,9 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><div class="btn-row"><button id="btn-blackout" title="畫面全黑、YouTube 聲音繼續播放（長按螢幕約 0.7 秒恢復）">全黑聽聲音</button></div></div>
     </div>
     <!-- v1.9.40：控制列改圖示鈕（使用者說文字按鈕醜）——▶▶全部播放／🔊全部靜音（靜音中變 🔇）／⏸全部暫停；title 與 aria-label 保留全名 -->
+    <!-- v1.15.0：🔁循環靜音測試鈕（使用者要求，診斷mute指令是否生效）——靜音5秒→打開10秒→循環；關掉回復原模式 -->
     <div class="row" style="margin:0 0 6px;">
-      <div class="field"><div class="btn-row"><button id="btn-yt-play" class="icon-btn" title="全部播放：所有已載入播放器同時開始播放" aria-label="全部播放">▶▶</button><button id="btn-yt-mute" class="icon-btn" title="全部靜音：所有已載入播放器同時無聲（再按一次恢復聲音）" aria-label="全部靜音">🔊</button><button id="btn-yt-stop" class="icon-btn" title="全部暫停：所有已載入播放器同時暫停（停在原位、之後可繼續播）" aria-label="全部暫停">⏸</button></div></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-play" class="icon-btn" title="全部播放：所有已載入播放器同時開始播放" aria-label="全部播放">▶▶</button><button id="btn-yt-mute" class="icon-btn" title="全部靜音：所有已載入播放器同時無聲（再按一次恢復聲音）" aria-label="全部靜音">🔊</button><button id="btn-yt-stop" class="icon-btn" title="全部暫停：所有已載入播放器同時暫停（停在原位、之後可繼續播）" aria-label="全部暫停">⏸</button><button id="btn-yt-cycle" class="icon-btn" title="循環靜音測試：所有已載入播放器一輪15秒（靜音5秒→打開10秒）不斷循環（再按一次關閉、恢復原本模式）" aria-label="循環靜音測試" aria-pressed="false">🔁</button></div></div>
     </div>
     <!-- v1.9.25：輸入欄標籤移除（aria-label 保留無障礙名稱）、三播放器上下間距壓到極限（列 margin:0、host 僅留左右內距） -->
     <div class="row" style="margin:0;">
@@ -6308,6 +6314,57 @@ function ytPlayAll() {
   //           iOS 允許由此觸發播放）
   for (const h of ytLoadedHosts()) ytCmd(h, 'playVideo');
 }
+// v1.15.0：循環靜音測試鈕（使用者要求新增，診斷「電腦發靜音指令到底有沒有作用」）——
+//           🔁 一輪 15 秒：所有已載入播放器全部靜音 5 秒 →全部打開 10 秒→再靜音，
+//           不斷循環；關掉按鈕＝清計時器＋全部打開＋狀態歸零（回復原本模式）。
+//           範圍與「全部靜音」鈕相同（ytLoadedHosts 每輪重新取，中途載入／移除也適用）；
+//           靜音時同步 ytMutedAll 與靜音鈕 🔇／🔊 圖示。啟動時若片尾預先靜音進行中
+//           （ytPreMuted）先還原，避免兩套機制互相干擾；循環期間 ytPreEndWatch 直接跳過
+//           （見下方守衛）。手動「全部靜音」鈕行為不變。
+const YT_CYCLE_MUTE_MS = 5000;   // 靜音 5 秒
+const YT_CYCLE_OPEN_MS = 10000;  // 打開 10 秒
+let ytCycleOn = false;           // 循環測試是否開啟
+let ytCycleTimer = null;         // 目前階段計時器
+let ytCyclePhase = 0;            // 0＝下一步靜音、1＝下一步打開
+function ytCycleSyncUI() {
+  const btn = $('#btn-yt-cycle');
+  if (!btn) return;
+  btn.classList.toggle('cycle-on', ytCycleOn);
+  btn.setAttribute('aria-pressed', ytCycleOn ? 'true' : 'false');
+}
+function ytCycleStep() {
+  if (!ytCycleOn) return;
+  const hosts = ytLoadedHosts();
+  const muteBtn = $('#btn-yt-mute');
+  if (ytCyclePhase === 0) {
+    for (const h of hosts) ytCmd(h, 'mute');
+    ytMutedAll = true;
+    if (muteBtn) muteBtn.textContent = '🔇'; // 與「全部靜音」鈕同步（靜音中＝🔇）
+    ytCyclePhase = 1;
+    ytCycleTimer = setTimeout(ytCycleStep, YT_CYCLE_MUTE_MS); // 靜音 5 秒後打開
+  } else {
+    for (const h of hosts) ytCmd(h, 'unMute');
+    ytMutedAll = false;
+    if (muteBtn) muteBtn.textContent = '🔊';
+    ytCyclePhase = 0;
+    ytCycleTimer = setTimeout(ytCycleStep, YT_CYCLE_OPEN_MS); // 打開 10 秒後再靜音
+  }
+}
+function ytCycleToggle() {
+  if (!ytCycleOn) {
+    if (ytPreMuted) ytPreMuteRestore(false); // 片尾預先靜音進行中→先還原（不記已靜音錨點）
+    ytCycleOn = true;
+    ytCyclePhase = 0;
+    ytCycleSyncUI();
+    ytCycleStep(); // 開啟即先靜音（5 秒）
+  } else {
+    ytCycleOn = false;
+    if (ytCycleTimer) { clearTimeout(ytCycleTimer); ytCycleTimer = null; }
+    for (const h of ytLoadedHosts()) ytCmd(h, 'unMute'); // 關掉＝全部打開、回復原本模式
+    ytResetMuteState();
+    ytCycleSyncUI();
+  }
+}
 // v1.13.1：片尾前預先靜音（使用者裁示，取代 v1.13.0 的「換片時才靜音」機制）——
 //           偵測到某支播放器剩餘播放時間 ≤5 秒（片尾前），立刻對所有已載入播放器全部靜音。
 // v1.13.8（裁示）：完全不再讀取 playerState，只認剩餘秒數——倒數 15 秒閃示 🔇 一秒後
@@ -6379,11 +6436,13 @@ function ytRemainSec(hostSel, info) {
 }
 function ytPreEndWatch(hostSel, info) {
   // 每支播放器的 infoDelivery 進度訊息進來時呼叫（於 ytProgressOnMessage 內委派）
+  // v1.15.0：循環靜音測試進行中→整段跳過（靜音／打開由循環鈕全權負責，兩套機制不互相干擾）。
   // v1.14.0（裁示「你改成在15秒時直接去按『靜音按鈕』呢？」）：倒數本來就得讀進度訊息
   // （app 沒有其他來源知道影片多長、播到哪），剩餘首次進入 (0,15] →直接執行全部靜音
   // （等同按「全部靜音」鈕），不用計時器、不用承諾、不閃示。解除時機：靜音中收到剩餘
   // >15 秒訊息（新片起播、或換片後舊快取護衛續算出大秒數）→立即還原；觸發靜音同時起算
   // 的 10 秒寬限期自動還原；換片／手動重新載入（ytCdClear）。
+  if (ytCycleOn) return;
   const remain = ytRemainSec(hostSel, info);
   // v1.13.9 已靜音錨點位置檢查：放在最前面、任何進度訊息都檢查（不看剩餘秒數）——
   // 寬限期還原後位置移動（繼續播放 t 前進＞0.5 秒、或重播／往回跳／換片 t 後退＞30 秒）
@@ -6842,6 +6901,7 @@ const App = {
     $('#btn-yt-play').addEventListener('click', ytPlayAll); // v1.9.39：全部播放
     $('#btn-yt-mute').addEventListener('click', ytMuteAllToggle); // v1.9.37：全部靜音／取消靜音
     $('#btn-yt-stop').addEventListener('click', ytStopAll); // v1.9.37：全部停止播放
+    $('#btn-yt-cycle').addEventListener('click', ytCycleToggle); // v1.15.0：循環靜音測試（靜音5秒→打開10秒循環）
     window.addEventListener('message', ytProgressOnMessage); // v1.9.37：收 infoDelivery 記播放進度
     // v1.9.33：音量滑桿接線與 window message 監聽已移除（iPhone 實測沒作用，使用者裁示移除）
     // 名人查詢（靜態內建清單，v1.7.0 暫緩：HTML 未含名人分頁時略過接線）
