@@ -127,6 +127,15 @@ button {
 button.ghost { background: var(--chip); color: var(--fg); }
 button:disabled { opacity: 0.45; cursor: default; }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+/* v1.13.2：倒數顯示——播放器網址列右側顯示剩餘播放秒數（資料來源＝infoDelivery 進度訊息；
+   播放中「⏱ N秒」、暫停「⏸ N秒」、片尾預先靜音中「🔇 N秒」、新片載入時清空） */
+.yt-cd {
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
 /* v1.9.22：影片分頁圖示鈕（▶載入影片／↗新視窗開啟），壓縮橫向空間；id 與接線不變 */
 button.icon-btn,
 a.btn-link.icon-btn {
@@ -515,8 +524,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.13.1</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.13.1（2026-12-19）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.13.2</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.13.2（2026-12-19）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -702,17 +711,17 @@ tr:last-child td { border-bottom: none; }
     <!-- v1.9.25：輸入欄標籤移除（aria-label 保留無障礙名稱）、三播放器上下間距壓到極限（列 margin:0、host 僅留左右內距） -->
     <div class="row" style="margin:0;">
       <div class="field"><input type="url" id="yt-url" aria-label="影片網址" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><div class="btn-row"><button id="btn-yt-load" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-load" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a><span id="yt-cd" class="yt-cd" aria-label="剩餘秒數"></span></div></div>
     </div>
     <div class="panel" id="yt-frame-host" style="padding:0 12px;"></div>
     <div class="row" style="margin:0;">
       <div class="field"><input type="url" id="yt-url2" aria-label="影片網址 2" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><div class="btn-row"><button id="btn-yt-load2" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open2" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-load2" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open2" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a><span id="yt-cd2" class="yt-cd" aria-label="剩餘秒數"></span></div></div>
     </div>
     <div class="panel" id="yt-frame-host2" style="padding:0 12px;"></div>
     <div class="row" style="margin:0;">
       <div class="field"><input type="url" id="yt-url3" aria-label="影片網址 3" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a></div></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a><span id="yt-cd3" class="yt-cd" aria-label="剩餘秒數"></span></div></div>
     </div>
     <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
     <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；長按螢幕約 0.7 秒恢復（單下點到不會退出，防誤觸）。「全部播放」讓所有已載入播放器同時開始播放、「全部靜音」同時無聲（再按一次恢復聲音）、「全部暫停」同時暫停（停在原位、之後可繼續播）。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。</div>
@@ -6350,6 +6359,27 @@ function ytPreEndWatch(hostSel, info) {
   if (st === 1 && remain > YT_PRE_END_SEC) { ytPreMuteRestore(); return; } // 新影片開始播放→立即還原
   if (st === 0) ytPreEndGraceStart(); // 舊片播完→寬限期（等換新片，逾時自動還原）
 }
+// v1.13.2：倒數顯示——各播放器網址列右側顯示剩餘播放秒數（使用者要求：先看
+//           偵測到的時間、再決定怎麼用）。資料來源與片尾前靜音同一條
+//           infoDelivery 進度訊息：播放中「⏱ 97秒」、暫停「⏸ 97秒」、
+//           片尾前預先靜音中「🔇 3秒」；新影片載入時清空。
+const YT_CD_ID = { '#yt-frame-host': '#yt-cd', '#yt-frame-host2': '#yt-cd2', '#yt-frame-host3': '#yt-cd3' };
+function ytCdRender(hostSel, info) {
+  const el = $(YT_CD_ID[hostSel]);
+  if (!el) return;
+  const d = info.duration;
+  if (typeof d !== 'number' || !(d > 0)) { el.textContent = ''; return; } // duration 未知不顯示
+  const t = typeof info.currentTime === 'number' ? info.currentTime : 0;
+  const remain = Math.max(0, Math.ceil(d - t));
+  let icon = info.playerState === 1 ? '⏱' : '⏸';
+  if (ytPreMuted) icon = '🔇'; // 片尾前預先靜音中顯示靜音圖示
+  el.textContent = icon + ' ' + remain + '秒';
+}
+function ytCdClear(hostSel) {
+  // v1.13.2：載入新片／載入失敗時清空倒數顯示（新播放器送進度後自動重新顯示）
+  const el = $(YT_CD_ID[hostSel]);
+  if (el) el.textContent = '';
+}
 function ytProgUrl(hostSel) {
   const inp = $(YT_HOST_INPUT[hostSel]);
   return inp ? String(inp.value || '').trim() : '';
@@ -6363,6 +6393,7 @@ function ytProgressOnMessage(ev) {
     if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch (e) { continue; } }
     if (!msg || msg.event !== 'infoDelivery' || !msg.info) continue;
     ytPreEndWatch(hostSel, msg.info); // v1.13.1：片尾前 5 秒預先靜音偵測（含未播放／已播完狀態）
+    ytCdRender(hostSel, msg.info); // v1.13.2：網址列右側剩餘秒數倒數顯示
     const t = msg.info.currentTime;
     const playing = msg.info.playerState === 1;
     if (typeof t !== 'number' || !playing || t < YT_PROG_MIN_SEC) continue;
@@ -6387,6 +6418,7 @@ function ytTryRestoreProgress(hostSel) {
 }
 function loadYoutubeInto(inputSel, hostSel, openSel) {
   const raw = $(inputSel).value;
+  ytCdClear(hostSel); // v1.13.2：重新載入先清空倒數顯示（成功分支由新播放器進度訊息接手）
   const url = youtubeUrlOf(raw);
   const id = youtubeVideoId(raw) || youtubeVideoId(url);
   const playlist = youtubePlaylistId(raw) || youtubePlaylistId(url);
