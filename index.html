@@ -531,8 +531,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.19.1</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.19.1（2026-12-20）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.20.0</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.20.0（2026-12-20）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -1847,6 +1847,14 @@ function pointOf(spec, longitude, retrograde, natal) {
   return { spec, longitude: lon, house, retrograde };
 }
 
+// 上升宮位（v1.20.0）：宮位由本命 ASC 星座起算、依星座順序數（ASC 星座為第 1 宮）。
+// 與 pointOf 同一套星座順數邏輯，但基準改用本命上升點（本命 ASC 恆存在）。
+function ascHouseOf(longitude, natal) {
+  const natalAsc = natal.asc;
+  if (natalAsc === undefined || natalAsc === null) return null;
+  return ((signIndex(norm(longitude)) - signIndex(natalAsc)) % 12 + 12) % 12 + 1;
+}
+
 /**
  * 推運盤。
  * @param opts.todayMs 推運顯示日期（通常是今天）
@@ -1854,6 +1862,7 @@ function pointOf(spec, longitude, retrograde, natal) {
  * @param opts.natal 本命盤
  * @param opts.method TODAY＝直接用當下星象；SECONDARY＝二次推運；SOLAR_ARC＝太陽弧推運
  * @param opts.orbBase 基礎 orb（預設 6.0）
+ * @returns 含 points（太陽宮位）與 ascHouse（上升宮位，v1.20.0：spec.body→1..12）
  */
 function progressedChart({ todayMs, birthMs, natal, method, orbBase = 6.0 }) {
   const ageMs = Math.max(todayMs - birthMs, 0);
@@ -1887,7 +1896,10 @@ function progressedChart({ todayMs, birthMs, natal, method, orbBase = 6.0 }) {
     }
   }
   const aspects = progressedAspects(points, natal, orbBase);
-  return { method, todayMs, progressedInstantMs: progressedInstant, ageYears, ayanamsa: ayan, points, aspects };
+  // 上升宮位（v1.20.0）：各推運星以本命 ASC 星座為第 1 宮的星座順數宮位
+  const ascHouse = {};
+  for (const p of points) ascHouse[p.spec.body] = ascHouseOf(p.longitude, natal);
+  return { method, todayMs, progressedInstantMs: progressedInstant, ageYears, ayanamsa: ayan, points, ascHouse, aspects };
 }
 
 /** 推運星 vs 本命星相位（演算法沿用 transitAspects，:470-487）。 */
@@ -5156,14 +5168,18 @@ function fmtLon(v) {
   return SIGN_NAMES[signOf(v)] + ' ' + formatDegree(v);
 }
 
-function planetRow(p) {
+function planetRow(p, ascHouse) {
   return '<tr><td>' + p.spec.fullName + '</td><td>' + fmtLon(p.longitude) + '</td><td>' + p.house +
-    '</td><td>' + (p.retrograde ? '<span class="retro">逆行</span>' : '') + '</td></tr>';
+    '</td>' + (ascHouse === undefined ? '' : '<td>' + (ascHouse ?? '—') + '</td>') +
+    '<td>' + (p.retrograde ? '<span class="retro">逆行</span>' : '') + '</td></tr>';
 }
 
-function planetTable(points) {
-  const rows = points.map(planetRow).join('');
-  return '<table><tr><th>行星</th><th>位置</th><th>宮位</th><th></th></tr>' + rows + '</table>';
+// withAscHouse（v1.20.0）＝推運行星表多一欄「上升宮位」（本命 ASC 星座為第 1 宮順數）；
+// 行運行星表維持四欄不變。
+function planetTable(points, ascHouse) {
+  const rows = points.map((p) => planetRow(p, ascHouse && ascHouse[p.spec.body])).join('');
+  return '<table><tr><th>行星</th><th>位置</th><th>宮位</th>' +
+    (ascHouse ? '<th>上升宮位</th>' : '') + '<th></th></tr>' + rows + '</table>';
 }
 
 function aspectLine(label, kindName, orb) {
@@ -5194,7 +5210,7 @@ function renderNatal() {
     '<tr class="angle-row"><td>天頂 MC</td><td>' + fmtLon(n.mc) + '</td><td>—</td><td></td></tr>';
   $('#natal-points').innerHTML =
     '<table><tr><th>名稱</th><th>位置</th><th>宮位</th><th></th></tr>' +
-    n.points.map(planetRow).join('') + angleRows + '</table>' +
+    n.points.map((p) => planetRow(p)).join('') + angleRows + '</table>' +
     (n.houseFallback ? '<p class="sub">⚠ 此地點無法計算所選宮位制，已改用 fallback 宮頭</p>' : '');
   $('#natal-cusps').innerHTML =
     '<table><tr><th>宮位</th><th>宮頭</th></tr>' +
@@ -5747,9 +5763,9 @@ function renderProgression(chart, birthMs) {
     '<div>推運時刻：' + fmt.format(chart.todayMs) + (isToday ? '（今天）' : '') +
     '　｜　生日 ' + fmt.format(birthMs) + '（' + tz + '）</div>' +
     '<div>年齡 ' + chart.ageYears.toFixed(1) + ' 歲　｜　' + methodName + '</div>' +
-    '<div>推運星歷 ' + fmt.format(chart.progressedInstantMs) + '　｜　宮位由本命太陽星座順數</div>';
+    '<div>推運星歷 ' + fmt.format(chart.progressedInstantMs) + '　｜　宮位由本命太陽星座順數；上升宮位由本命上升星座順數</div>';
   $('#prog-points').innerHTML = chart.points.length
-    ? planetTable(chart.points)
+    ? planetTable(chart.points, chart.ascHouse)
     : '<p class="sub">此時間點無法取得推運星位。</p>';
   renderProgMatrix(chart); // v1.6.0：列＝本命星、欄＝推運星的推運相位矩陣
   // 推運相位＋收合式解讀（Android 推運面板未列相位，此處比照流年相位加收合解讀）
