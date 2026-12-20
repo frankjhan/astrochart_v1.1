@@ -531,8 +531,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.20.0</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.20.0（2026-12-20）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.21.0</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.21.0（2026-12-20）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -659,6 +659,10 @@ tr:last-child td { border-bottom: none; }
     </div>
     <div class="row" id="p-shift">
       <span class="field-label">時刻移動</span>
+      <button class="ghost" data-shift-year="-1" type="button">－1年</button>
+      <button class="ghost" data-shift-year="1" type="button">＋1年</button>
+      <button class="ghost" data-shift-month="-1" type="button">－1月</button>
+      <button class="ghost" data-shift-month="1" type="button">＋1月</button>
       <button class="ghost" data-shift="-1440" type="button">－1日</button>
       <button class="ghost" data-shift="1440" type="button">＋1日</button>
       <button class="ghost" data-shift="-60" type="button">－1時</button>
@@ -5795,6 +5799,26 @@ function shiftProgMoment(deltaMs) {
   recalcProgression();
 }
 
+// 年／月日曆位移（v1.21.0，使用者要求）：推運時刻加減日曆年／月——走引擎
+// civilPlusMonths／civilPlusYears（夾取語義同 LocalDateTime：1/31＋1月→2/28、
+// 2/29＋1年→2/28），經出生時區換算回瞬時後寫入輸入欄並重算。
+// 輸入欄留白時以現在時刻為基準（與 progMomentMs 一致）。
+function shiftProgCalendar(months, years) {
+  const tz = $('#b-tz').value;
+  const v = $('#p-datetime').value;
+  let civil;
+  if (v) {
+    const [datePart, timePart] = v.split('T');
+    civil = parseCivil(datePart, timePart || '00:00');
+  } else {
+    civil = epochMsToCivil(Date.now(), tz);
+  }
+  if (months) civil = civilPlusMonths(civil, Number(months));
+  if (years) civil = civilPlusYears(civil, Number(years));
+  setProgInput(civilToEpochMs(civil, tz));
+  recalcProgression();
+}
+
 // 八字（階段③）：四柱本命盤＋運勢推移（bazi-ui.js 純函數渲染）。
 // 性別影響大運順逆；運勢參考時刻＝當前時刻（出生時區）。
 function recalcBazi() {
@@ -6874,9 +6898,14 @@ const App = {
     setProgInput(Date.now());
     $('#p-datetime').addEventListener('change', recalcProgression);
     $('#p-now').addEventListener('click', () => { setProgInput(Date.now()); recalcProgression(); });
+    // 推運時刻移動（v1.21.0 加 ±1年／±1月：日曆位移走 civilPlusMonths／civilPlusYears；
+    // ±1日／±1時／±10分仍為分鐘定長位移）
     $('#p-shift').addEventListener('click', (ev) => {
-      const btn = ev.target.closest('button[data-shift]');
-      if (btn) shiftProgMoment(Number(btn.dataset.shift) * 60_000);
+      const btn = ev.target.closest('button');
+      if (!btn) return;
+      if (btn.dataset.shiftYear !== undefined) shiftProgCalendar(0, Number(btn.dataset.shiftYear));
+      else if (btn.dataset.shiftMonth !== undefined) shiftProgCalendar(Number(btn.dataset.shiftMonth), 0);
+      else if (btn.dataset.shift !== undefined) shiftProgMoment(Number(btn.dataset.shift) * 60_000);
     });
     $('#transit-aspects').addEventListener('click', toggleAspectBlock);
     $('#prog-aspects').addEventListener('click', toggleAspectBlock);
