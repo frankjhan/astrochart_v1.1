@@ -529,8 +529,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.15.0</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.15.0（2026-12-20）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.16.0</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.16.0（2026-12-20）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -6353,6 +6353,7 @@ function ytCycleStep() {
 function ytCycleToggle() {
   if (!ytCycleOn) {
     if (ytPreMuted) ytPreMuteRestore(false); // 片尾預先靜音進行中→先還原（不記已靜音錨點）
+    ytPreArmClear(); // v1.16.0：片尾牆鐘排程一併撤銷（循環期間由循環鈕全權負責）
     ytCycleOn = true;
     ytCyclePhase = 0;
     ytCycleSyncUI();
@@ -6384,21 +6385,67 @@ function ytCycleToggle() {
 //           偵測只用既有 infoDelivery 播放進度訊息（v1.9.37 續播同一條通道），未新增任何
 //           全域 window／document 事件監聽（v1.10.3～v1.10.6 退回教訓）。
 const YT_PRE_MUTE_SEC = 15;       // v1.14.0：剩餘首次進入 (0,15] →直接全部靜音（裁示「在15秒時直接去按靜音按鈕」）
-const YT_PRE_END_GRACE_MS = 10000; // 觸發靜音後等換新片的寬限期（v1.13.7 起觸發靜音同時起算；逾時自動還原）
+// v1.16.0：保底還原改以「預估片尾」為基準——觸發後等到片尾過後 8 秒才自動還原。
+//           舊版固定 10 秒（從觸發起算），但 v1.14.0 改成剩餘 15 秒觸發後，10 秒寬限期
+//           會在「剩餘 5 秒」就到期→片尾最後 5 秒又恢復有聲（實測＝等於沒靜音）。
+const YT_PRE_END_GRACE_MS = 8000;
+// v1.16.0：還原（視為新片起播）的必要條件之一——播放位置必須已前進超過 0.5 秒。
+//           YouTube 播放清單在片尾前會先送「下一支」的預載訊息（總長＝新片、位置＝0），
+//           舊版只憑「剩餘 >15 秒」就還原→剛靜音就被自己解掉（實測＝完全沒靜音）。
+const YT_PRE_RESTORE_MIN_T = 0.5;
 let ytPreMuted = false;           // 目前處於片尾預先靜音狀態
 let ytPreEndHost = null;          // 觸發預先靜音的播放器（那片尾前 15 秒的影片所在）
 let ytPreEndTimer = null;         // 寬限期計時器
+let ytPreEndExpectAt = 0;         // v1.16.0：預估片尾的牆鐘時間（觸發時以剩餘秒數推算，保底還原基準）
+let ytPreArmHost = null;          // v1.16.0：已排定「剩餘 15 秒那一刻」的播放器
+let ytPreArmAt = 0;               // v1.16.0：排定觸發的牆鐘時間
+let ytPreArmTimer = null;         // v1.16.0：排定觸發的計時器（片尾訊息稀疏時的安全網）
 const ytPreEndDone = {};          // v1.13.9：各播放器「本片片尾已靜音過」錨點（寬限期還原時記最後 currentTime；換片／重新載入／位置移動時清除）——防止「片尾暫停＋訊息持續」時靜音／還原迴路
 const ytCdTrans = {};             // v1.13.9：各播放器換片過渡鎖（偵測到自動換片後 5 秒內只接受「總長有效＋currentTime 小」的訊息）——防止換片交接間舊片延後訊息讓「舊片最大秒數」反復閃現
-function ytPreMuteStart(hostSel) {
+function ytPreArmClear() {
+  // v1.16.0：撤銷「剩餘 15 秒那一刻」的排程
+  if (ytPreArmTimer) { clearTimeout(ytPreArmTimer); ytPreArmTimer = null; }
+  ytPreArmHost = null;
+  ytPreArmAt = 0;
+}
+function ytPreArmSchedule(hostSel, remain) {
+  // v1.16.0：改用「牆鐘」排定靜音時刻，不再只等 (0,15] 那筆訊息——
+  //           片尾訊息稀疏（甚至停送）時永遠等不到窗口內的訊息→靜音漏觸發。
+  //           剩餘秒數與播放位置同源（ytRemainSec），播放中每秒推進一秒，
+  //           換算成牆鐘時間是準的（與 🔁 循環鈕同一種計時器機制，實測可靠）。
+  //           換片／下一支預載訊息會把「片尾」推得很後面——只接受更早的預估，
+  //           不讓它取消即將到來的靜音。
+  if (ytCycleOn || ytPreMuted) return;
+  if (typeof remain !== 'number' || !(remain > YT_PRE_MUTE_SEC)) return;
+  const at = Date.now() + (remain - YT_PRE_MUTE_SEC) * 1000;
+  if (ytPreArmTimer) {
+    if (at > ytPreArmAt + 3000) return;            // 預載／換片訊息把片尾推後→不重排
+    if (Math.abs(at - ytPreArmAt) < 1000) return;  // 抖動不重排
+  }
+  ytPreArmClear();
+  ytPreArmHost = hostSel;
+  ytPreArmAt = at;
+  ytPreArmTimer = setTimeout(() => {
+    const h = ytPreArmHost;
+    ytPreArmClear();
+    if (!h || ytCycleOn || ytPreMuted) return;
+    if (!ytPlayerFrame(h)) return; // 播放器已被移除／重新載入
+    ytPreMuteStart(h, YT_PRE_MUTE_SEC);
+  }, Math.max(0, at - Date.now()));
+}
+function ytPreMuteStart(hostSel, remain) {
   // 片尾前（剩餘進入 (0,15]）：全部靜音（含觸發的這支——裁示「馬上全部靜音」）、靜音鈕同步換 🔇
+  ytPreArmClear();
   ytPreMuted = true;
   ytPreEndHost = hostSel;
+  // v1.16.0：記下預估片尾時間（保底還原以此為基準，不再從觸發起算固定 10 秒）
+  const r = (typeof remain === 'number' && remain > 0) ? remain : YT_PRE_MUTE_SEC;
+  ytPreEndExpectAt = Date.now() + r * 1000;
   for (const h of ytLoadedHosts()) ytCmd(h, 'mute');
   const btn = $('#btn-yt-mute');
   if (btn) btn.textContent = '🔇';
   ytMutedAll = true; // 與「全部靜音」鈕狀態一致（再按該鈕＝解除）
-  ytPreEndGraceStart(); // v1.13.7：觸發靜音的同時起算寬限期——若靜音後訊息完全停止，寬限期照樣倒數→最遲 10 秒後必自動還原（新影片起播或剩餘 >15 秒的訊息仍會提前還原；v1.14.0 閾門 5→15）
+  ytPreEndGraceStart(); // v1.13.7：觸發靜音的同時起算保底還原——若靜音後訊息完全停止，仍會自動還原（v1.16.0：改為片尾後 8 秒）
 }
 function ytPreMuteRestore(sameVideoEnd) {
   // 解除片尾預先靜音：所有已載入播放器恢復聲音、靜音鈕回 🔊。
@@ -6408,16 +6455,18 @@ function ytPreMuteRestore(sameVideoEnd) {
   const host = ytPreEndHost;
   ytPreMuted = false;
   ytPreEndHost = null;
+  ytPreEndExpectAt = 0;
   if (ytPreEndTimer) { clearTimeout(ytPreEndTimer); ytPreEndTimer = null; }
   if (sameVideoEnd && host && typeof ytCdLastT[host] === 'number') ytPreEndDone[host] = ytCdLastT[host];
   for (const h of ytLoadedHosts()) ytCmd(h, 'unMute');
   ytResetMuteState();
 }
 function ytPreEndGraceStart() {
-  // 觸發播放器被換載（舊片確定不會再送「播完」事件）或播完：起算寬限期，
+  // 觸發播放器被換載（舊片確定不會再送「播完」事件）或播完：起算保底還原，
   // 期間新影片開始播放會立即還原；都沒換就自動還原（不永久無聲）
   if (!ytPreMuted || ytPreEndTimer) return;
-  ytPreEndTimer = setTimeout(() => ytPreMuteRestore(true), YT_PRE_END_GRACE_MS); // v1.13.9：寬限期到期＝同一支影片片尾→記已靜音錨點
+  const delay = Math.max(6000, ytPreEndExpectAt - Date.now() + YT_PRE_END_GRACE_MS); // v1.16.0：片尾後 8 秒
+  ytPreEndTimer = setTimeout(() => ytPreMuteRestore(true), delay); // v1.13.9：寬限期到期＝同一支影片片尾→記已靜音錨點
 }
 function ytRemainSec(hostSel, info) {
   // v1.13.5：靜音偵測與倒數顯示共用的「剩餘秒單一來源」。v1.13.4 的偵測優先用
@@ -6455,19 +6504,31 @@ function ytPreEndWatch(hostSel, info) {
   }
   // 總長度真的未知（含舊片快取護衛失效）→不判斷（維持現狀、不觸發也不還原）。
   if (remain === null) return;
+  const st = info.playerState;
   if (!ytPreMuted) {
     // v1.13.9 已靜音錨點：寬限期還原後、仍停在同一播放位置（片尾暫停＋訊息持續）→不再觸發，
     // 防止「靜音→10 秒寬限還原→訊息又進來→再靜音」迴路（位置移動已於上方清除錨點）。
     if (typeof ytPreEndDone[hostSel] === 'number' && remain <= YT_PRE_MUTE_SEC) return;
     // v1.14.0：剩餘首次進入 (0,15] →直接全部靜音（不讀任何狀態——播放／暫停／緩衝一律照觸發）。
-    if (remain > 0 && remain <= YT_PRE_MUTE_SEC) { ytPreMuteStart(hostSel); return; }
+    if (remain > 0 && remain <= YT_PRE_MUTE_SEC) { ytPreMuteStart(hostSel, remain); return; }
+    // v1.16.0：窗口外→以牆鐘排定「剩餘 15 秒那一刻」（片尾訊息稀疏時的安全網）。
+    //           已排定後，若這筆訊息把片尾推後超過 3 秒（下一支預載／換片交接，例如總長
+    //           199、位置 0）→整筆不列入考慮：不撤銷排程、不重排、也不當成暫停／播完。
+    //           其餘情況：暫停／播完→撤銷該播放器的排程（牆鐘不再推進，避免提早靜音）。
+    const impliedAt = Date.now() + (remain - YT_PRE_MUTE_SEC) * 1000;
+    if (ytPreArmTimer && impliedAt > ytPreArmAt + 3000) return;
+    if (st === 0 || st === 2) { if (ytPreArmHost === hostSel) ytPreArmClear(); return; }
+    ytPreArmSchedule(hostSel, remain);
     return;
   }
   if (hostSel !== ytPreEndHost) return; // 預先靜音期間只盯觸發的這支播放器
-  // v1.14.0：不讀狀態——剩餘 >15 秒代表新片起播（或換片後舊快取護衛續算出大秒數）
-  // →立即還原（新片：不記已靜音錨點）；否則（舊片續播片尾或已播完）什麼都不做，
-  // 最遲由寬限期自動還原。
-  if (remain > YT_PRE_MUTE_SEC) ytPreMuteRestore(false);
+  // v1.16.0：還原只認「新片真的開始播放」——剩餘 >15 秒、播放中（或狀態未知）、且播放
+  //           位置已前進超過 0.5 秒。舊版只憑「剩餘 >15 秒」就還原，會把 YouTube 片尾前
+  //           送來的「下一支預載訊息」（總長＝新片、位置＝0）誤判成新片起播→剛靜音就被
+  //           自己解掉，實測結果＝完全沒靜音（且倒數會閃現下一支總長，例如 199 秒）。
+  //           否則（舊片續播片尾或已播完）什麼都不做，最遲由保底還原自動解除。
+  const ct = typeof info.currentTime === 'number' ? info.currentTime : 0;
+  if (remain > YT_PRE_MUTE_SEC && (st === 1 || st === undefined) && ct > YT_PRE_RESTORE_MIN_T) ytPreMuteRestore(false);
 }
 // v1.13.2：倒數顯示——各播放器網址列右側顯示剩餘播放秒數（使用者要求：先看
 //           偵測到的時間、再決定怎麼用）。資料來源與片尾前靜音同一條
@@ -6503,6 +6564,9 @@ function ytCdRender(hostSel, info) {
   }
   if (dKnown) ytCdDur[hostSel] = d; // 更新快取
   ytCdLastT[hostSel] = t; // v1.13.7：記下這筆 currentTime（下次換片偵測用）
+  // v1.16.0：預先靜音中、觸發播放器收到「位置回到開頭」的訊息＝播放清單換片交接／下一支
+  //           預載——不拿它去算舊片的剩餘秒數（否則舊片片尾會閃現下一支的總長，實測 199 秒）
+  if (ytPreMuted && hostSel === ytPreEndHost && t < 1) { el.textContent = '🔇 0秒'; return; }
   const last = ytCdDur[hostSel];
   if (typeof last !== 'number' || !(last > 0)) return; // 從未收到過有效總長度→維持空白
   const remain = Math.max(0, Math.ceil(last - t));
@@ -6516,6 +6580,7 @@ function ytCdClear(hostSel) {
   delete ytCdLastT[hostSel]; // v1.13.7：一併清掉 currentTime 快取（換片偵測基準重來）
   delete ytPreEndDone[hostSel]; // v1.13.9：換片／手動重新載入→清掉「本片已靜音過」錨點（重看同片也能再觸發）
   delete ytCdTrans[hostSel]; // v1.13.9：手動重新載入→清掉換片過渡鎖（新播放器重新掛載；殘鎖會吞掉新播放器前幾筆訊息）
+  if (ytPreArmHost === hostSel) ytPreArmClear(); // v1.16.0：換片／重新載入→撤銷該播放器的牆鐘排程（舊片的片尾時刻已無效）
   const el = $(YT_CD_ID[hostSel]);
   if (el) el.textContent = '';
 }
