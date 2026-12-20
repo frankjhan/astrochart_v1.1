@@ -529,8 +529,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.17.0</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.17.0（2026-12-20）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.18.0</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.18.0（2026-12-20）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -714,9 +714,9 @@ tr:last-child td { border-bottom: none; }
     <div class="row" style="margin:0 0 6px;">
       <div class="field"><div class="btn-row"><button id="btn-yt-play" class="icon-btn" title="全部播放：所有已載入播放器同時開始播放" aria-label="全部播放">▶▶</button><button id="btn-yt-mute" class="icon-btn" title="全部靜音：所有已載入播放器同時無聲（再按一次恢復聲音）" aria-label="全部靜音">🔊</button><button id="btn-yt-stop" class="icon-btn" title="全部暫停：所有已載入播放器同時暫停（停在原位、之後可繼續播）" aria-label="全部暫停">⏸</button><button id="btn-yt-cycle" class="icon-btn" title="循環靜音測試：所有已載入播放器一輪15秒（靜音5秒→打開10秒）不斷循環（再按一次關閉、恢復原本模式）" aria-label="循環靜音測試" aria-pressed="false">🔁</button></div></div>
     </div>
-    <!-- v1.17.0：片尾提前靜音門檻（使用者要求可調）：影片結束前 N 秒全部靜音；選項 5／8／10／15 秒，預設 15 秒，存 localStorage -->
+    <!-- v1.17.0：片尾提前靜音門檻（使用者要求可調）；v1.18.0 再加 3 秒選項：選項 3／5／8／10／15 秒，預設 15 秒，存 localStorage -->
     <div class="row" style="margin:0 0 6px;">
-      <div class="field"><label for="yt-pre-sec">片尾提前靜音</label><select id="yt-pre-sec" title="影片結束前多少秒開始全部靜音（5／8／10／15 秒）"><option value="5">5 秒</option><option value="8">8 秒</option><option value="10">10 秒</option><option value="15" selected>15 秒</option></select></div>
+      <div class="field"><label for="yt-pre-sec">片尾提前靜音</label><select id="yt-pre-sec" title="影片結束前多少秒開始全部靜音（3／5／8／10／15 秒）"><option value="3">3 秒</option><option value="5">5 秒</option><option value="8">8 秒</option><option value="10">10 秒</option><option value="15" selected>15 秒</option></select></div>
     </div>
     <!-- v1.9.25：輸入欄標籤移除（aria-label 保留無障礙名稱）、三播放器上下間距壓到極限（列 margin:0、host 僅留左右內距） -->
     <div class="row" style="margin:0;">
@@ -734,7 +734,7 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a><span id="yt-cd3" class="yt-cd" aria-label="剩餘秒數"></span></div></div>
     </div>
     <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
-    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；長按螢幕約 0.7 秒恢復（單下點到不會退出，防誤觸）。「全部播放」讓所有已載入播放器同時開始播放、「全部靜音」同時無聲（再按一次恢復聲音）、「全部暫停」同時暫停（停在原位、之後可繼續播）。「片尾提前靜音」可選影片結束前 5／8／10／15 秒（預設 15 秒）開始全部靜音，設定會記住。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。</div>
+    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；長按螢幕約 0.7 秒恢復（單下點到不會退出，防誤觸）。「全部播放」讓所有已載入播放器同時開始播放、「全部靜音」同時無聲（再按一次恢復聲音）、「全部暫停」同時暫停（停在原位、之後可繼續播）。「片尾提前靜音」可選影片結束前 3／5／8／10／15 秒（預設 15 秒）開始全部靜音，設定會記住。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。</div>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
        上線時還原此 section＋nav 按鈕＋副標「名人」即可；app.js 接線已做元素存在 guards） -->
@@ -6388,11 +6388,11 @@ function ytCycleToggle() {
 //           「舊片最大秒數一直閃」）、倒數顯示。
 //           偵測只用既有 infoDelivery 播放進度訊息（v1.9.37 續播同一條通道），未新增任何
 //           全域 window／document 事件監聽（v1.10.3～v1.10.6 退回教訓）。
-// v1.17.0：門檻改為可調設定（使用者要求可選 5／8／10／15 秒）——存 localStorage、預設 15 秒。
+// v1.18.0：門檻改為可調設定（使用者要求可選 3／5／8／10／15 秒）——存 localStorage、預設 15 秒。
 //           觸發窗口／牆鐘排程／還原門檻全部讀取同一個 ytPreMuteSec，切換後即時生效；
 //           切換時撤銷舊排程，下一筆進度訊息依新門檻重排。
 const YT_PRE_SEC_KEY = 'astrochart-ytpresec';
-const YT_PRE_SEC_OPTIONS = [5, 8, 10, 15];
+const YT_PRE_SEC_OPTIONS = [3, 5, 8, 10, 15]; // v1.18.0：使用者要求再加 3 秒
 let ytPreMuteSec = 15;            // v1.17.0：影片結束前多少秒開始全部靜音（#yt-pre-sec 設定）
 function ytPreSecSyncUI() {
   const sel = $('#yt-pre-sec');
@@ -6998,7 +6998,7 @@ const App = {
     $('#btn-yt-mute').addEventListener('click', ytMuteAllToggle); // v1.9.37：全部靜音／取消靜音
     $('#btn-yt-stop').addEventListener('click', ytStopAll); // v1.9.37：全部停止播放
     $('#btn-yt-cycle').addEventListener('click', ytCycleToggle); // v1.15.0：循環靜音測試（靜音5秒→打開10秒循環）
-    $('#yt-pre-sec').addEventListener('change', ytPreSecChange); // v1.17.0：片尾提前靜音門檻（5／8／10／15 秒）
+    $('#yt-pre-sec').addEventListener('change', ytPreSecChange); // v1.17.0：片尾提前靜音門檻（v1.18.0：3／5／8／10／15 秒）
     window.addEventListener('message', ytProgressOnMessage); // v1.9.37：收 infoDelivery 記播放進度
     // v1.9.33：音量滑桿接線與 window message 監聽已移除（iPhone 實測沒作用，使用者裁示移除）
     // 名人查詢（靜態內建清單，v1.7.0 暫緩：HTML 未含名人分頁時略過接線）
