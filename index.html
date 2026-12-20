@@ -145,7 +145,7 @@ a.btn-link.icon-btn {
   line-height: 1;
   text-align: center;
 }
-/* v1.19.0：暫時隱藏用（🔁 循環鈕、片尾提前靜音秒數選單）——元素與程式保留，之後移除本 class 即可打開 */
+/* v1.19.0：暫時隱藏用（🔁 循環鈕、片尾提前靜音秒數選單）；v1.19.1 再加剩餘秒數倒數（#yt-cd／#yt-cd2／#yt-cd3）——元素與程式保留，之後移除本 class 即可打開 */
 .dev-hidden { display: none !important; }
 /* v1.15.0：循環靜音測試鈕啟動中——綠底燈號式狀態顯示（預設圖示鈕皆藍底、綠底一看就知道循環中） */
 #btn-yt-cycle.cycle-on {
@@ -531,8 +531,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.19.0</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.19.0（2026-12-20）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.19.1</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.19.1（2026-12-20）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -721,19 +721,20 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><label for="yt-pre-sec">片尾提前靜音</label><select id="yt-pre-sec" title="影片結束前多少秒開始全部靜音（固定 3 秒）"><option value="3" selected>3 秒</option><option value="5">5 秒</option><option value="8">8 秒</option><option value="10">10 秒</option><option value="15">15 秒</option></select></div>
     </div>
     <!-- v1.9.25：輸入欄標籤移除（aria-label 保留無障礙名稱）、三播放器上下間距壓到極限（列 margin:0、host 僅留左右內距） -->
+    <!-- v1.19.1：剩餘秒數倒數顯示（#yt-cd／#yt-cd2／#yt-cd3）以 dev-hidden 隱藏（顯示與計算照常、元素保留，移除 dev-hidden 即可打開） -->
     <div class="row" style="margin:0;">
       <div class="field"><input type="url" id="yt-url" aria-label="影片網址" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><div class="btn-row"><button id="btn-yt-load" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a><span id="yt-cd" class="yt-cd" aria-label="剩餘秒數"></span></div></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-load" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a><span id="yt-cd" class="yt-cd dev-hidden" aria-label="剩餘秒數"></span></div></div>
     </div>
     <div class="panel" id="yt-frame-host" style="padding:0 12px;"></div>
     <div class="row" style="margin:0;">
       <div class="field"><input type="url" id="yt-url2" aria-label="影片網址 2" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><div class="btn-row"><button id="btn-yt-load2" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open2" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a><span id="yt-cd2" class="yt-cd" aria-label="剩餘秒數"></span></div></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-load2" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open2" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a><span id="yt-cd2" class="yt-cd dev-hidden" aria-label="剩餘秒數"></span></div></div>
     </div>
     <div class="panel" id="yt-frame-host2" style="padding:0 12px;"></div>
     <div class="row" style="margin:0;">
       <div class="field"><input type="url" id="yt-url3" aria-label="影片網址 3" placeholder="https://www.youtube.com/watch?v=..."></div>
-      <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a><span id="yt-cd3" class="yt-cd" aria-label="剩餘秒數"></span></div></div>
+      <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a><span id="yt-cd3" class="yt-cd dev-hidden" aria-label="剩餘秒數"></span></div></div>
     </div>
     <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
     <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；長按螢幕約 0.7 秒恢復（單下點到不會退出，防誤觸）。「全部播放」讓所有已載入播放器同時開始播放、「全部靜音」同時無聲（再按一次恢復聲音）、「全部暫停」同時暫停（停在原位、之後可繼續播）。影片結束前 3 秒會自動全部靜音。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。</div>
@@ -6574,6 +6575,8 @@ function ytPreEndWatch(hostSel, info) {
 //           清空舊片快取與顯示，不再閃現「舊片最大秒數」。
 // v1.13.9：換片過渡鎖——偵測到自動換片後 5 秒內，舊片延後訊息（挾帶舊總長或舊位置）
 //           在 ytProgressOnMessage 入口整筆忽略，杜絕「舊片最大秒數（199 之類）一直閃」。
+// v1.19.1：照常計算與寫入（#yt-cd／#yt-cd2／#yt-cd3 文字持續更新），但三個 span 以
+//           dev-hidden 隱藏不顯示；之後移除 dev-hidden 即可恢復顯示。
 const YT_CD_ID = { '#yt-frame-host': '#yt-cd', '#yt-frame-host2': '#yt-cd2', '#yt-frame-host3': '#yt-cd3' };
 const ytCdDur = {}; // v1.13.3：各播放器總長度快取（hostSel→秒）
 const ytCdLastT = {}; // v1.13.7：各播放器上一筆 currentTime 快取（換片偵測用：總長未知＋大幅回退→自動換片）
