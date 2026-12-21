@@ -144,10 +144,10 @@ button:disabled { opacity: 0.45; cursor: default; }
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-/* v1.26.0：音頻分頁（單一頻率 0–1200 Hz）——數字欄、滑桿、播放鈕狀態 */
-#tone-freq { width: 120px; }
+/* v1.27.0：音頻分頁（雙頻率 0–1200 Hz＋全黑聽聲音）——數字欄、滑桿、播放鈕狀態 */
+#tone-freq, #tone-freq2 { width: 120px; }
 #tab-tone .field.tone-wide { flex: 1 1 100%; }
-#tone-range, #tone-volume { width: 100%; max-width: 420px; padding: 0; border: 0; background: transparent; accent-color: var(--accent); }
+#tone-range, #tone-range2, #tone-volume { width: 100%; max-width: 420px; padding: 0; border: 0; background: transparent; accent-color: var(--accent); }
 #btn-tone-toggle { min-width: 84px; }
 #btn-tone-toggle.tone-playing { background: var(--retro-fg); color: #fff; }
 #tone-status { margin-top: 4px; font-size: 14px; color: var(--fg); }
@@ -546,8 +546,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.26.0</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube＋音頻 ・ v1.26.0（2026-12-22）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.27.0</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube＋音頻 ・ v1.27.0（2026-12-22）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -763,21 +763,30 @@ tr:last-child td { border-bottom: none; }
     <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
     <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；長按螢幕約 0.7 秒恢復（單下點到不會退出，防誤觸）。「全部播放」讓所有已載入播放器同時開始播放、「全部靜音」同時無聲（再按一次恢復聲音）、「全部暫停」同時暫停（停在原位、之後可繼續播）。「播放定時（秒）」填 0 代表無限播放，填大於 0 的秒數後按「全部播放」會開始倒數（三個播放器共用同一個計時器），倒數完自動全部暫停，欄位會記住上次輸入的秒數。影片結束前 3 秒會自動全部靜音。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。</div>
   </section>
-  <!-- v1.26.0：音頻分頁（第七分頁）——單一頻率 0–1200 Hz 純音；Web Audio API，離線可用 -->
+  <!-- v1.27.0：音頻分頁（第七分頁）——雙頻率（各自 0–1200 Hz）純音＋全黑聽聲音；Web Audio API，離線可用 -->
   <section id="tab-tone" class="hidden">
-    <details class="card" open><summary>音頻產生器（單一頻率 0–1200 Hz）</summary><div class="panel">
+    <details class="card" open><summary>音頻產生器（雙頻率 0–1200 Hz）</summary><div class="panel">
       <div class="row">
-        <div class="field"><label for="tone-freq">頻率（Hz，0–1200）</label><input type="number" id="tone-freq" min="0" max="1200" step="1" value="440" inputmode="numeric"></div>
-        <div class="field"><span class="field-label">　</span><div class="btn-row"><button type="button" id="btn-tone-toggle" aria-pressed="false" title="播放或停止目前的頻率">播放</button></div></div>
+        <div class="field"><label for="tone-freq">頻率 1（Hz，0–1200）</label><input type="number" id="tone-freq" min="0" max="1200" step="1" value="440" inputmode="numeric"></div>
+        <div class="field"><label for="tone-freq2">頻率 2（Hz，0–1200）</label><input type="number" id="tone-freq2" min="0" max="1200" step="1" value="660" inputmode="numeric"></div>
       </div>
       <div class="row">
-        <div class="field tone-wide"><label for="tone-range">頻率滑桿（0–1200 Hz）</label><input type="range" id="tone-range" min="0" max="1200" step="1" value="440"></div>
+        <div class="field"><div class="btn-row">
+          <button type="button" id="btn-tone-toggle" aria-pressed="false" title="播放或停止兩個頻率">播放</button>
+          <button type="button" id="btn-tone-blackout" title="畫面全黑、音頻繼續播放（未播放時會先開始播放；長按螢幕約 0.7 秒或按 Esc 恢復）">全黑聽聲音</button>
+        </div></div>
+      </div>
+      <div class="row">
+        <div class="field tone-wide"><label for="tone-range">頻率 1 滑桿（0–1200 Hz）</label><input type="range" id="tone-range" min="0" max="1200" step="1" value="440"></div>
+      </div>
+      <div class="row">
+        <div class="field tone-wide"><label for="tone-range2">頻率 2 滑桿（0–1200 Hz）</label><input type="range" id="tone-range2" min="0" max="1200" step="1" value="660"></div>
       </div>
       <div class="row">
         <div class="field tone-wide"><label for="tone-volume">音量（<span id="tone-vol-val">30</span>%）</label><input type="range" id="tone-volume" min="0" max="100" step="1" value="30"></div>
       </div>
-      <div class="sub" id="tone-status" aria-live="polite">已停止（440 Hz）</div>
-      <div class="sub" style="margin-top:8px;">單一頻率純音（正弦波），可調 0 到 1200 Hz；0 Hz 無聲。建議先用較低音量或喇叭試聽，長時間收聽請避免大聲。切到其他分頁時會自動停止。</div>
+      <div class="sub" id="tone-status" aria-live="polite">已停止（440 Hz＋660 Hz）</div>
+      <div class="sub" style="margin-top:8px;">兩個頻率同時發聲（正弦波），各自可調 0 到 1200 Hz；0 Hz 無聲，音量兩頻率共用。建議先用較低音量或喇叭試聽，長時間收聽請避免大聲。切到其他分頁時會自動停止。「全黑聽聲音」在未播放時會先開始播放，再蓋上全黑畫面；長按螢幕約 0.7 秒或按 Esc 恢復。</div>
     </div></details>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
@@ -5198,7 +5207,7 @@ function drawWheel(ctx, chart, opts = {}) {
 
 
 // ===== js/ui/tone.js（音頻產生器） =====
-// js/ui/tone.js — v1.26.0 音頻分頁：單一頻率 0–1200 Hz 的純音產生器（Web Audio API）
+// js/ui/tone.js — v1.27.0 音頻分頁：雙頻率（各自 0–1200 Hz）純音產生器（Web Audio API）
 // 僅用瀏覽器內建 OscillatorNode＋GainNode；無外部資源、離線可用。
 // 純函數（toneClampHz／toneNormalizeVolume／toneStatusText）與播放器（createTonePlayer）
 // 可供 Node 單元測試匯入；UI 接線（toneInitUi／toneStop／toneOnTabChange）由 app.js 呼叫。
@@ -5206,6 +5215,7 @@ function drawWheel(ctx, chart, opts = {}) {
 const TONE_MIN_HZ = 0;
 const TONE_MAX_HZ = 1200;
 const TONE_DEFAULT_HZ = 440;
+const TONE_DEFAULT_HZ2 = 660;
 const TONE_DEFAULT_VOLUME = 30; // 百分比（0–100）；預設 30% 避免太大聲
 const TONE_FADE_IN = 0.02;      // 開始播放淡入秒數（避免爆音）
 const TONE_FADE_OUT = 0.03;     // 停止播放淡出秒數
@@ -5227,21 +5237,24 @@ function toneNormalizeVolume(value) {
   return Math.min(100, Math.max(0, Math.round(n)));
 }
 
-// 狀態文字（純函數，UI 與測試共用）
-function toneStatusText(playing, hz) {
-  const f = toneClampHz(hz);
-  if (!playing) return '已停止（' + f + ' Hz）';
-  return '播放中：' + f + ' Hz' + (f === 0 ? '（無聲）' : '');
+// 狀態文字（純函數，UI 與測試共用）：同時顯示兩個頻率；兩者皆 0 Hz 才標示無聲
+function toneStatusText(playing, hz1, hz2) {
+  const a = toneClampHz(hz1);
+  const b = hz2 === undefined ? TONE_DEFAULT_HZ2 : toneClampHz(hz2);
+  const label = a + ' Hz＋' + b + ' Hz';
+  if (!playing) return '已停止（' + label + '）';
+  return '播放中：' + label + (a === 0 && b === 0 ? '（無聲）' : '');
 }
 
 // 播放器：第一次 start 才建立 AudioContext（iOS 需由使用者手勢觸發）
+// 兩個振盪器共用一個 GainNode（音量共用），再接到 destination。
 // options.AudioContextCtor 可注入假建構子供 Node 測試使用。
 function createTonePlayer(options = {}) {
   let ctx = null;
-  let osc = null;
+  let oscs = [];
   let gain = null;
   let playing = false;
-  let currentHz = TONE_DEFAULT_HZ;
+  let currentHz = [TONE_DEFAULT_HZ, TONE_DEFAULT_HZ2];
   let currentVolume = TONE_DEFAULT_VOLUME;
 
   function resolveCtor() {
@@ -5269,10 +5282,11 @@ function createTonePlayer(options = {}) {
     else param.value = target;
   }
 
-  function start(hz, volume) {
-    const f = toneClampHz(hz);
+  function start(hz1, hz2, volume) {
+    const f1 = toneClampHz(hz1);
+    const f2 = hz2 === undefined ? TONE_DEFAULT_HZ2 : toneClampHz(hz2);
     const v = toneNormalizeVolume(volume);
-    currentHz = f;
+    currentHz = [f1, f2];
     currentVolume = v;
     const c = ensureContext();
     if (c.state === 'suspended' && typeof c.resume === 'function') {
@@ -5281,18 +5295,15 @@ function createTonePlayer(options = {}) {
         if (p && typeof p.catch === 'function') p.catch(() => {});
       } catch (e) { /* 忽略：下次音訊事件會再嘗試 */ }
     }
-    // 已在播放：直接平滑調整，不重建振盪器（避免斷音）
-    if (playing && osc && gain) {
-      glideParam(osc.frequency, currentHz, TONE_GLIDE);
+    // 已在播放：直接平滑調整兩個頻率與音量，不重建振盪器（避免斷音）
+    if (playing && oscs.length === 2 && gain) {
+      glideParam(oscs[0].frequency, currentHz[0], TONE_GLIDE);
+      glideParam(oscs[1].frequency, currentHz[1], TONE_GLIDE);
       glideParam(gain.gain, currentVolume / 100, TONE_GLIDE);
       return;
     }
-    osc = c.createOscillator();
-    gain = c.createGain();
-    osc.type = 'sine';
     const t = c.currentTime;
-    if (typeof osc.frequency.setValueAtTime === 'function') osc.frequency.setValueAtTime(f, t);
-    else osc.frequency.value = f;
+    gain = c.createGain();
     // 音量由 0 淡入到目標值，避免「啵」一聲
     if (typeof gain.gain.setValueAtTime === 'function') gain.gain.setValueAtTime(0, t);
     else gain.gain.value = 0;
@@ -5301,20 +5312,28 @@ function createTonePlayer(options = {}) {
     } else {
       gain.gain.value = v / 100;
     }
-    osc.connect(gain);
     gain.connect(c.destination);
-    if (typeof osc.start === 'function') osc.start();
+    // 兩個頻率各自一個正弦波振盪器，都接到共用增益節點
+    oscs = currentHz.map((f) => {
+      const o = c.createOscillator();
+      o.type = 'sine';
+      if (typeof o.frequency.setValueAtTime === 'function') o.frequency.setValueAtTime(f, t);
+      else o.frequency.value = f;
+      o.connect(gain);
+      if (typeof o.start === 'function') o.start();
+      return o;
+    });
     playing = true;
   }
 
   function stop() {
     if (!playing) return;
     playing = false;
-    const o = osc;
+    const os = oscs;
     const g = gain;
-    osc = null;
+    oscs = [];
     gain = null;
-    if (!o || !g) return;
+    if (!os.length || !g) return;
     const c = ctx;
     const t = c.currentTime;
     try {
@@ -5323,21 +5342,23 @@ function createTonePlayer(options = {}) {
       if (typeof g.gain.setValueAtTime === 'function') g.gain.setValueAtTime(Number.isFinite(cur) ? cur : 0, t);
       if (typeof g.gain.linearRampToValueAtTime === 'function') g.gain.linearRampToValueAtTime(0, t + TONE_FADE_OUT);
       else g.gain.value = 0;
-      if (typeof o.stop === 'function') o.stop(t + TONE_FADE_OUT + 0.01);
-    } catch (e) {
-      try { if (typeof o.stop === 'function') o.stop(); } catch (e2) { /* 忽略 */ }
-    }
+    } catch (e) { /* 忽略：仍要停止振盪器 */ }
+    os.forEach((o) => {
+      try { if (typeof o.stop === 'function') o.stop(t + TONE_FADE_OUT + 0.01); } catch (e) { /* 忽略 */ }
+    });
     // 淡出結束後再斷開節點，避免截斷尾音
     setTimeout(() => {
-      try { o.disconnect(); } catch (e) { /* 忽略 */ }
+      os.forEach((o) => { try { o.disconnect(); } catch (e) { /* 忽略 */ } });
       try { g.disconnect(); } catch (e) { /* 忽略 */ }
     }, Math.round((TONE_FADE_OUT + 0.05) * 1000));
   }
 
-  function setFrequency(hz) {
-    currentHz = toneClampHz(hz);
-    if (playing && osc) glideParam(osc.frequency, currentHz, TONE_GLIDE);
-    return currentHz;
+  // which：1＝頻率 1、2＝頻率 2（其餘視為 1）
+  function setFrequency(which, hz) {
+    const idx = which === 2 ? 1 : 0;
+    currentHz[idx] = toneClampHz(hz);
+    if (playing && oscs[idx]) glideParam(oscs[idx].frequency, currentHz[idx], TONE_GLIDE);
+    return currentHz[idx];
   }
 
   function setVolume(volume) {
@@ -5352,7 +5373,7 @@ function createTonePlayer(options = {}) {
     setFrequency,
     setVolume,
     isPlaying: () => playing,
-    frequency: () => currentHz,
+    frequency: (which) => currentHz[which === 2 ? 1 : 0],
     volume: () => currentVolume,
   };
 }
@@ -5368,18 +5389,24 @@ function toneInitUi() {
   if (!tab) return;
   const freqInput = document.querySelector('#tone-freq');
   const rangeInput = document.querySelector('#tone-range');
+  const freqInput2 = document.querySelector('#tone-freq2');
+  const rangeInput2 = document.querySelector('#tone-range2');
   const volInput = document.querySelector('#tone-volume');
   const volVal = document.querySelector('#tone-vol-val');
   const toggleBtn = document.querySelector('#btn-tone-toggle');
+  const blackoutBtn = document.querySelector('#btn-tone-blackout');
   const statusEl = document.querySelector('#tone-status');
-  if (!freqInput || !rangeInput || !volInput || !toggleBtn || !statusEl) return;
+  if (!freqInput || !rangeInput || !freqInput2 || !rangeInput2 || !volInput || !toggleBtn || !statusEl) return;
   toneUiReady = true;
   toneUiPlayer = createTonePlayer();
   let playing = false;
   let uiHz = toneClampHz(freqInput.value);
+  let uiHz2 = toneClampHz(freqInput2.value);
   let uiVol = toneNormalizeVolume(volInput.value);
   freqInput.value = String(uiHz);
   rangeInput.value = String(uiHz);
+  freqInput2.value = String(uiHz2);
+  rangeInput2.value = String(uiHz2);
   volInput.value = String(uiVol);
   if (volVal) volVal.textContent = String(uiVol);
 
@@ -5390,17 +5417,23 @@ function toneInitUi() {
   }
 
   function syncStatus() {
-    statusEl.textContent = toneStatusText(playing, uiHz);
+    statusEl.textContent = toneStatusText(playing, uiHz, uiHz2);
   }
 
-  function applyHz(raw, opts) {
+  function setHz(which, raw, opts) {
     const o = opts || {};
     const v = toneClampHz(raw);
-    uiHz = v;
-    if (o.number !== false) freqInput.value = String(v);
-    if (o.range !== false) rangeInput.value = String(v);
-    if (playing) toneUiPlayer.setFrequency(v);
+    const numEl = which === 2 ? freqInput2 : freqInput;
+    const rngEl = which === 2 ? rangeInput2 : rangeInput;
+    if (which === 2) uiHz2 = v; else uiHz = v;
+    if (o.number !== false) numEl.value = String(v);
+    if (o.range !== false) rngEl.value = String(v);
+    if (playing) toneUiPlayer.setFrequency(which, v);
     syncStatus();
+  }
+
+  function currentHz(which) {
+    return which === 2 ? uiHz2 : uiHz;
   }
 
   function applyVol(raw) {
@@ -5410,40 +5443,60 @@ function toneInitUi() {
     if (playing) toneUiPlayer.setVolume(uiVol);
   }
 
-  toggleBtn.addEventListener('click', () => {
-    if (playing) {
-      toneUiPlayer.stop();
+  // 開始播放（套用目前兩個頻率與音量）；失敗時顯示原因並回傳 false
+  function startPlayback() {
+    setHz(1, freqInput.value, {});
+    setHz(2, freqInput2.value, {});
+    try {
+      toneUiPlayer.start(uiHz, uiHz2, uiVol);
+      playing = true;
+    } catch (err) {
       playing = false;
-    } else {
-      applyHz(freqInput.value, {});
-      try {
-        toneUiPlayer.start(uiHz, uiVol);
-        playing = true;
-      } catch (err) {
-        playing = false;
-        syncButton();
-        statusEl.textContent = '無法播放：' + ((err && err.message) || err);
-        return;
-      }
+      syncButton();
+      statusEl.textContent = '無法播放：' + ((err && err.message) || err);
+      return false;
     }
     syncButton();
     syncStatus();
+    return true;
+  }
+
+  function stopPlayback() {
+    toneUiPlayer.stop();
+    playing = false;
+    syncButton();
+    syncStatus();
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    if (playing) stopPlayback();
+    else startPlayback();
   });
 
-  // 數字欄輸入中：不強制改寫欄位文字，只同步滑桿、播放頻率與狀態
-  freqInput.addEventListener('input', () => {
-    const raw = freqInput.value.trim();
-    if (raw === '') return;
-    const n = Number(raw);
-    if (!Number.isFinite(n)) return;
-    applyHz(n, { number: false, range: true });
+  // 全黑聽聲音：未播放時先開始播放，再蓋上全黑遮罩（沿用 app.js 的全黑模式：長按 0.7 秒或 Esc 恢復）
+  if (blackoutBtn) {
+    blackoutBtn.addEventListener('click', () => {
+      if (!playing && !startPlayback()) return;
+      if (typeof setBlackout === 'function') setBlackout(true);
+    });
+  }
+
+  // 兩組頻率欄位共用同一套接線：數字欄輸入中不強制改寫欄位文字，只同步滑桿、播放頻率與狀態
+  [[1, freqInput, rangeInput], [2, freqInput2, rangeInput2]].forEach(([which, numEl, rngEl]) => {
+    numEl.addEventListener('input', () => {
+      const raw = numEl.value.trim();
+      if (raw === '') return;
+      const n = Number(raw);
+      if (!Number.isFinite(n)) return;
+      setHz(which, n, { number: false, range: true });
+    });
+    // 數字欄離開或按 Enter：正規化並夾回 0–1200（空白＝還原目前值）
+    numEl.addEventListener('change', () => {
+      const raw = numEl.value.trim();
+      setHz(which, raw === '' ? currentHz(which) : raw, {});
+    });
+    rngEl.addEventListener('input', () => setHz(which, rngEl.value, { range: false, number: true }));
   });
-  // 數字欄離開或按 Enter：正規化並夾回 0–1200（空白＝還原目前值）
-  freqInput.addEventListener('change', () => {
-    const raw = freqInput.value.trim();
-    applyHz(raw === '' ? uiHz : raw, {});
-  });
-  rangeInput.addEventListener('input', () => applyHz(rangeInput.value, { range: false, number: true }));
   volInput.addEventListener('input', () => applyVol(volInput.value));
 
   toneUiSyncStopped = () => {
