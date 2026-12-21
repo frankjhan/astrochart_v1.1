@@ -539,8 +539,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.23.0</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.23.0（2026-12-21）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.25.0</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.25.0（2026-12-21）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -2362,8 +2362,9 @@ function findAdjacentJie(birth, zone, forward) {
  * @param isMale            性別（男＝陽年順行判定用）
  * @param reference         參考時刻（通常是「現在」，民事時間）
  * @param ziHourChangesDay  子初換日旗標
- * @param options           可選選取項：{ solarYear, monthIndex, date, hour }
+ * @param options           可選選取項：{ majorIndex, solarYear, monthIndex, date, hour }
  *                          對應 Kotlin 的 requestedSolarYear / requestedMonthIndex / requestedDate；
+ *                          majorIndex＝大運步序 0..9（v1.25.0：釘選大運；未指定＝跟隨參考時刻所在大運）
  *                          hour＝時辰索引 0..11（子→丑…），釘選後流時以該時辰為 selected
  * @returns BaziFortunes：{ forward, startDate, reference, selectedSolarYear,
  *   selectedMonthIndex, selectedMonthStart, selectedDate, major, years, months, days, hours }
@@ -2371,6 +2372,7 @@ function findAdjacentJie(birth, zone, forward) {
  *   v1.8.10：大運另帶 startYear（該步起運的西元年份，＝startDate 年＋10×步序）
  */
 function calculateFortunes(chart, zone, isMale, reference, ziHourChangesDay, options = {}) {
+  const requestedMajorIndex = options.majorIndex ?? null; // v1.25.0：釘選大運（null＝跟隨現在）
   const requestedSolarYear = options.solarYear ?? null;
   const requestedMonthIndex = options.monthIndex ?? null;
   const requestedDate = options.date ?? null;
@@ -2396,11 +2398,13 @@ function calculateFortunes(chart, zone, isMale, reference, ziHourChangesDay, opt
   const natalMonthCycleIndex = cycleIndex(chart.pillars[1]);
   const direction = forward ? 1 : -1;
   const major = [];
+  let activeMajorIndex = -1;
   for (let step = 0; step < 10; step++) {
     const cycle = step + 1;
     const start = civilPlusYears(startDate, (cycle - 1) * 10);
     const age = Math.max(0, yearsBetweenCivil(chart.solarAdjustedBirth, start));
     const active = !civilBefore(reference, start) && civilBefore(reference, civilPlusYears(start, 10));
+    if (active) activeMajorIndex = step;
     major.push({
       label: `${age}歲`,
       pillar: pillarForCycleIndex(natalMonthCycleIndex + direction * cycle, chart.dayMaster),
@@ -2408,6 +2412,12 @@ function calculateFortunes(chart, zone, isMale, reference, ziHourChangesDay, opt
       date: null,
       startYear: start.year, // v1.8.10：使用者要求大運標示西元起運年
     });
+  }
+  // v1.25.0：指定 majorIndex（0..9 整數）時釘選該步大運；未指定或超出範圍則維持跟隨現在
+  {
+    const req = Number.isInteger(requestedMajorIndex) ? requestedMajorIndex : -1;
+    const selIndex = (req >= 0 && req < major.length) ? req : activeMajorIndex;
+    major.forEach((m, i) => { m.selected = i === selIndex; });
   }
 
   // 流年：以參考時刻判定所在（太陰）年，取 ±20 年
@@ -3211,7 +3221,7 @@ function pillFortune(pillar) {
 }
 
 // ---- v1.11.0：八字解讀說明（核心版：日主特質、五行強弱與喜用方向、十神基本說明）----
-// v1.22.0：新增「日支特質」區塊與「地支說明」清單（12 地支各一句特質＋本盤出現次數）。
+// v1.22.0：新增「日支特質」區塊；v1.24.0：移除「地支說明」清單（使用者裁示只保留日支特質）。
 // 比照占星解讀的白話開關：每段同時提供「術語（.bazi-i-tech）」與「白話（.bazi-i-plain）」，
 // 預設只顯示術語；按「白話」鈕後 .bazi-interp 加 .plain-on（白話在上、術語以較小灰字並列在下）。
 // 切換事件由 app.js 委派 #bazi-chart 的 .bazi-plain-toggle。內容為規則式文字，不依賴引擎新增欄位。
@@ -3259,7 +3269,7 @@ const STEM_TRAITS = {
 };
 
 // v1.22.0：地支特質字典（12 地支各一句主氣五行＋生肖＋性格傾向；術語＋白話）
-// 用於「日支特質」區塊與「地支說明」清單；順序見 BRANCH_GLYPH_ORDER（子→亥）。
+// 用於「日支特質」區塊；順序見 BRANCH_GLYPH_ORDER（子→亥）。
 const BRANCH_TRAITS = {
   子: {
     tech: '子屬陽水，生肖鼠，位居北方，水氣最純：主智慧、機敏、交際與適應力，反應快、善於溝通；惟水主流動，思慮較多、變化較大。',
@@ -3533,30 +3543,7 @@ function renderBaziInterpretation(chart) {
       + '<p class="bazi-i-tech">' + DAY_BRANCH_FRAME.tech + '</p></div>';
   }
 
-  // v1.22.0：地支說明清單——本盤四柱地支出現次數（主氣，每柱計一次）
-  const branchCounts = {};
-  (chart.pillars || []).forEach((p) => {
-    const g = p.branch && p.branch.glyph;
-    if (g) branchCounts[g] = (branchCounts[g] || 0) + 1;
-  });
-  const presentBranches = BRANCH_GLYPH_ORDER.filter((g) => branchCounts[g]);
-  const branchPresentLine = presentBranches.length
-    ? '本盤四柱地支出現：' + presentBranches.map((g) => `${g} ${branchCounts[g]}`).join('、') + '。'
-    : '本盤無地支資料。';
-
-  let branchesHtml = '';
-  for (const g of BRANCH_GLYPH_ORDER) {
-    const t = BRANCH_TRAITS[g];
-    if (!t) continue;
-    const n = branchCounts[g] || 0;
-    const el = BRANCH_ELEMENT[g] || 'EARTH';
-    branchesHtml += '<li class="bazi-god"><div class="bazi-god-head"><b style="color:' + ELEMENT_COLORS[el] + '">' + g + '</b>'
-      + (n ? '<span class="bazi-god-mark">本盤 ' + n + '</span>' : '')
-      + '</div>'
-      + '<p class="bazi-i-plain">' + t.plain + '</p>'
-      + '<p class="bazi-i-tech">' + t.tech + '</p></li>';
-  }
-
+  // v1.24.0：移除「地支說明」清單（使用者裁示只保留日支特質），BRANCH_TRAITS 仍供日支特質使用
   return '<div class="bazi-interp">'
     + '<div class="bazi-interp-head"><span class="bazi-interp-title">八字解讀說明</span>'
     + '<span class="bazi-interp-note">五行強弱以四柱天干＋藏干計數簡化判斷，僅供參考</span>'
@@ -3572,9 +3559,6 @@ function renderBaziInterpretation(chart) {
     + '<div class="bazi-i-block"><div class="bazi-i-title">十神說明</div>'
     + '<p class="bazi-i-present">' + presentLine + '</p>'
     + '<ul class="bazi-god-list">' + godsHtml + '</ul></div>'
-    + '<div class="bazi-i-block"><div class="bazi-i-title">地支說明</div>'
-    + '<p class="bazi-i-present">' + branchPresentLine + '</p>'
-    + '<ul class="bazi-god-list">' + branchesHtml + '</ul></div>'
     + '</div>';
 }
 
@@ -3802,13 +3786,14 @@ function renderFortuneSummary(f, natal) {
   html += `<p class="qy">起運：${s.year}-${pad2(s.month)}-${pad2(s.day)} ${pad2(s.hour)}:${pad2(s.minute)}（${f.forward ? '順行' : '逆行'}）</p>`;
 
   html += '<div class="pill-row"><span class="pill-title">大運</span>';
-  for (const m of f.major) {
+  f.major.forEach((m, i) => {
     // v1.8.9：地支逢本命空亡 → 掛「空」徽章
     const kong = voidSet !== null && voidSet.has(m.pillar.branch.glyph);
     // v1.8.10：歲數後補西元起運年（使用者回報看不出幾年起運）；.yr 不佔 .tg 數
     const yr = m.startYear ? `<span class="yr">${m.startYear}年起</span>` : '';
-    html += `<span class="pill${m.selected ? ' sel' : ''}">${m.label}${yr} ${pillFortune(m.pillar)}${kong ? '<span class="tg kong">空</span>' : ''}</span>`;
-  }
+    // v1.25.0：data-major＝步序 0..9 供 app.js 事件委派釘選（原本大運膠囊不能點）
+    html += `<span class="pill${m.selected ? ' sel' : ''}" data-major="${i}">${m.label}${yr} ${pillFortune(m.pillar)}${kong ? '<span class="tg kong">空</span>' : ''}</span>`;
+  });
   html += '</div>';
 
   // 流年（階段③互動）：41 年全數渲染為膠囊，data-year 供 app.js 事件委派；v1.4.4 補上干支＋十神
@@ -5958,6 +5943,7 @@ function recalcBazi() {
     state.baziLast = chart; // v1.9.10：供「複製命盤時辰」鈕取用（四柱文字）
     $('#btn-bazi-copy').disabled = false;
     const f = calculateFortunes(chart, tz, isMale, epochMsToCivil(Date.now(), tz), zi, {
+      majorIndex: state.baziSel.majorIndex ?? undefined, // v1.25.0：釘選大運
       solarYear: state.baziSel.year ?? undefined,
       monthIndex: state.baziSel.monthIndex ?? undefined,
       date: state.baziSel.date ?? undefined,
@@ -5972,10 +5958,10 @@ function recalcBazi() {
   }
 }
 
-// 八字選擇器狀態（階段③）：null＝跟隨當前年／月／時；點擊流年／流月／流日／流時膠囊釘選。
+// 八字選擇器狀態（階段③）：null＝跟隨當前年／月／時；點擊大運／流年／流月／流日／流時膠囊釘選。
 // date＝{year,month,day}（釘選流日）；hour＝時辰索引 0..11（釘選流時）。
-state.baziSel = { year: null, monthIndex: null, date: null, hour: null };
-
+// v1.25.0：majorIndex＝大運步序 0..9（釘選大運；null＝跟隨目前所在大運）。
+state.baziSel = { majorIndex: null, year: null, monthIndex: null, date: null, hour: null };
 // ---------- v1.9.0 命盤在地儲存（命盤庫） ----------
 // collect：收集目前輸入（含八字釘選）；apply：把儲存的輸入套回欄位。
 // 兩函式注入 js/ui/vault.js；所有資料只存 localStorage／檔案分享，不上傳。
@@ -5988,6 +5974,7 @@ function collectVaultData() {
     house: val('b-house'), zodiac: val('b-zodiac'), ayanamsa: val('b-ayanamsa'),
     orb: val('b-orb'), gender: val('b-gender'), zi: chk('b-zi'),
     baziSel: {
+      majorIndex: state.baziSel.majorIndex ?? null,
       year: state.baziSel.year ?? null,
       monthIndex: state.baziSel.monthIndex ?? null,
       date: state.baziSel.date ? { year: state.baziSel.date.year, month: state.baziSel.date.month, day: state.baziSel.date.day } : null,
@@ -6009,6 +5996,7 @@ function applyVaultData(data, doRecalc = true) {
   if (ziEl) ziEl.checked = !!data.zi;
   const sel = data.baziSel || {};
   state.baziSel = {
+    majorIndex: Number.isInteger(sel.majorIndex) ? sel.majorIndex : null,
     year: sel.year ?? null,
     monthIndex: sel.monthIndex ?? null,
     date: (sel.date && sel.date.year) ? { year: sel.date.year, month: sel.date.month, day: sel.date.day } : null,
@@ -7186,11 +7174,15 @@ const App = {
     };
     bindBaziPlainToggle($('#bazi-chart'));
     bindBaziPlainToggle($('#bazi-fortune'));
-    // 八字選擇器（階段③）：點擊流年／流月／流日／流時膠囊 → 釘選重算（calculateFortunes options）
+    // 八字選擇器（階段③）：點擊大運／流年／流月／流日／流時膠囊 → 釘選重算（calculateFortunes options）
     $('#bazi-fortune').addEventListener('click', (ev) => {
-      const pill = ev.target.closest('.pill[data-year], .pill[data-month], .pill[data-day], .pill[data-hour]');
+      const pill = ev.target.closest('.pill[data-major], .pill[data-year], .pill[data-month], .pill[data-day], .pill[data-hour]');
       if (!pill) return;
-      if (pill.dataset.year) {
+      if (pill.dataset.major !== undefined) {
+        // v1.25.0：大運膠囊可點擊釘選；再點同一步＝取消釘選、回到跟隨目前所在大運
+        const idx = Number(pill.dataset.major);
+        state.baziSel.majorIndex = state.baziSel.majorIndex === idx ? null : idx;
+      } else if (pill.dataset.year) {
         state.baziSel.year = Number(pill.dataset.year);
         // 換年時流月／流日／流時回到跟隨當前（釘選值可能不屬於新年份）
         state.baziSel.monthIndex = null;
