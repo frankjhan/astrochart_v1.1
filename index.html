@@ -136,6 +136,14 @@ button:disabled { opacity: 0.45; cursor: default; }
   color: var(--fg);
   font-variant-numeric: tabular-nums;
 }
+/* v1.23.0：播放定時（秒）欄位與右側倒數文字（未計時時空白） */
+#yt-timer-sec { width: 104px; }
+.yt-timer-cd {
+  font-size: 14px;
+  white-space: nowrap;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 /* v1.9.22：影片分頁圖示鈕（▶載入影片／↗新視窗開啟），壓縮橫向空間；id 與接線不變 */
 button.icon-btn,
 a.btn-link.icon-btn {
@@ -531,8 +539,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.22.0</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.22.0（2026-12-21）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.23.0</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.23.0（2026-12-21）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -715,6 +723,10 @@ tr:last-child td { border-bottom: none; }
     <div class="row" style="margin:0 0 6px;">
       <div class="field"><div class="btn-row"><button id="btn-blackout" title="畫面全黑、YouTube 聲音繼續播放（長按螢幕約 0.7 秒恢復）">全黑聽聲音</button></div></div>
     </div>
+    <!-- v1.23.0：播放定時（秒）——0＝無限播放；>0 時按「全部播放」開始倒數（三支播放器共用），倒數完自動全部暫停 -->
+    <div class="row" style="margin:0 0 6px;">
+      <div class="field"><label for="yt-timer-sec">播放定時（秒）</label><div class="btn-row"><input type="number" id="yt-timer-sec" min="0" step="1" value="0" inputmode="numeric" title="0＝無限播放；大於 0 時按「全部播放」開始倒數，倒數完自動全部暫停"><span id="yt-timer-cd" class="yt-timer-cd" aria-live="off"></span></div></div>
+    </div>
     <!-- v1.9.40：控制列改圖示鈕（使用者說文字按鈕醜）——▶▶全部播放／🔊全部靜音（靜音中變 🔇）／⏸全部暫停；title 與 aria-label 保留全名 -->
     <!-- v1.15.0：🔁循環靜音測試鈕（使用者要求，診斷mute指令是否生效）——靜音5秒→打開10秒→循環；關掉回復原模式 -->
     <div class="row" style="margin:0 0 6px;">
@@ -741,7 +753,7 @@ tr:last-child td { border-bottom: none; }
       <div class="field"><div class="btn-row"><button id="btn-yt-load3" class="icon-btn" title="載入影片" aria-label="載入影片">▶</button><a class="btn-link icon-btn" id="yt-open3" href="https://m.youtube.com" target="_blank" rel="noopener" title="新視窗開啟" aria-label="新視窗開啟">↗</a><span id="yt-cd3" class="yt-cd dev-hidden" aria-label="剩餘秒數"></span></div></div>
     </div>
     <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
-    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；長按螢幕約 0.7 秒恢復（單下點到不會退出，防誤觸）。「全部播放」讓所有已載入播放器同時開始播放、「全部靜音」同時無聲（再按一次恢復聲音）、「全部暫停」同時暫停（停在原位、之後可繼續播）。影片結束前 3 秒會自動全部靜音。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。</div>
+    <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；長按螢幕約 0.7 秒恢復（單下點到不會退出，防誤觸）。「全部播放」讓所有已載入播放器同時開始播放、「全部靜音」同時無聲（再按一次恢復聲音）、「全部暫停」同時暫停（停在原位、之後可繼續播）。「播放定時（秒）」填 0 代表無限播放，填大於 0 的秒數後按「全部播放」會開始倒數（三個播放器共用同一個計時器），倒數完自動全部暫停，欄位會記住上次輸入的秒數。影片結束前 3 秒會自動全部靜音。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。</div>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
        上線時還原此 section＋nav 按鈕＋副標「名人」即可；app.js 接線已做元素存在 guards） -->
@@ -6467,12 +6479,83 @@ function ytMuteAllToggle() {
 function ytStopAll() {
   // v1.9.38：改用 pauseVideo——stopVideo 會倒回 0 秒（使用者實測「從頭來」），
   //           暫停停在原位、之後可按播放器播放鍵續看
+  // v1.23.0：手動全部暫停→一併取消播放定時倒數
+  ytTimerCancel();
   for (const h of ytLoadedHosts()) ytCmd(h, 'pauseVideo');
 }
 function ytPlayAll() {
   // v1.9.39：全部播放——所有已載入播放器同時開始播放（按鈕本身是使用者手勢，
   //           iOS 允許由此觸發播放）
-  for (const h of ytLoadedHosts()) ytCmd(h, 'playVideo');
+  // v1.23.0：按下時依「播放定時（秒）」重新起算（0＝無限播放；>0＝從該秒數倒數）
+  const hosts = ytLoadedHosts();
+  for (const h of hosts) ytCmd(h, 'playVideo');
+  if (hosts.length) ytTimerStart(); else ytTimerCancel();
+}
+// v1.23.0：播放定時（秒）——0＝無限播放；>0 時按「全部播放」開始倒數（三個播放器共用同一個計時器），
+//           倒數完自動全部暫停（只暫停、不進入全黑）。以牆鐘時間戳計算，分頁在背景被節流也不會漂移；
+//           沿用既有元素事件與 setInterval，不新增全域 window／document 事件監聽。
+//           手動按「全部暫停」、重新按「全部播放」、或把秒數改成 0 都會取消／重設倒數。
+const YT_TIMER_KEY = 'astrochart-yttimersec';
+let ytTimerEndAt = 0;
+let ytTimerHandle = null;
+let ytTimerRunning = false;
+function ytTimerNormalize(raw) {
+  const n = Number(String(raw == null ? '' : raw).trim());
+  if (!isFinite(n) || n <= 0) return 0;
+  return Math.min(2147483647, Math.floor(n));
+}
+function ytTimerDisplay(text) {
+  const el = $('#yt-timer-cd');
+  if (el) el.textContent = text;
+}
+function ytTimerSave(sec) {
+  try { localStorage.setItem(YT_TIMER_KEY, String(sec)); } catch (e) { /* localStorage 不可用不影響 */ }
+}
+function ytTimerLoad() {
+  let sec = 0;
+  try { sec = ytTimerNormalize(localStorage.getItem(YT_TIMER_KEY)); } catch (e) { sec = 0; }
+  const el = $('#yt-timer-sec');
+  if (el) el.value = String(sec);
+}
+function ytTimerStopClock() {
+  if (ytTimerHandle) { clearInterval(ytTimerHandle); ytTimerHandle = null; }
+  ytTimerRunning = false;
+  ytTimerEndAt = 0;
+}
+function ytTimerCancel() {
+  ytTimerStopClock();
+  ytTimerDisplay('');
+}
+function ytTimerTick() {
+  if (!ytTimerRunning) return;
+  const leftMs = ytTimerEndAt - Date.now();
+  if (leftMs <= 0) { ytTimerFinish(); return; }
+  ytTimerDisplay('剩餘 ' + Math.ceil(leftMs / 1000) + ' 秒');
+}
+function ytTimerStart() {
+  const el = $('#yt-timer-sec');
+  const sec = el ? ytTimerNormalize(el.value) : 0;
+  if (sec <= 0) { ytTimerCancel(); return; }
+  ytTimerStopClock();
+  ytTimerEndAt = Date.now() + sec * 1000;
+  ytTimerRunning = true;
+  ytTimerDisplay('剩餘 ' + sec + ' 秒');
+  ytTimerHandle = setInterval(ytTimerTick, 250);
+}
+function ytTimerFinish() {
+  ytTimerStopClock();
+  for (const h of ytLoadedHosts()) ytCmd(h, 'pauseVideo');
+  ytTimerDisplay('時間到，已全部暫停');
+}
+function ytTimerOnEdit(ev) {
+  const el = $('#yt-timer-sec');
+  if (!el) return;
+  const sec = ytTimerNormalize(el.value);
+  if (ev && ev.type === 'change') el.value = String(sec);
+  ytTimerSave(sec);
+  if (ytTimerRunning) {
+    if (sec > 0) ytTimerStart(); else ytTimerCancel();
+  }
 }
 // v1.15.0：循環靜音測試鈕（使用者要求新增，診斷「電腦發靜音指令到底有沒有作用」）——
 //           🔁 一輪 15 秒：所有已載入播放器全部靜音 5 秒 →全部打開 10 秒→再靜音，
@@ -7151,6 +7234,7 @@ const App = {
     refreshYoutubeCc(); // v1.9.30：開機依 localStorage 顯示鈕文字
     ytPreSecLoad(); // v1.17.0：開機依 localStorage 還原片尾提前靜音門檻
     ytPreSecSyncUI();
+    ytTimerLoad(); // v1.23.0：開機依 localStorage 還原播放定時秒數（未設定＝0 無限播放）
     initBlackout(); // v1.9.34：全黑聽聲音（遮罩輕觸恢復）
     initTabsAutoHide(); // v1.9.35：YouTube 分頁看影片時分頁條自動隱藏（往下滑又出現）
     // v1.9.39：診斷列已自 HTML 移除（任務達成、使用者裁示隱藏）；握手邏輯留在背景跑
@@ -7162,6 +7246,10 @@ const App = {
     $('#btn-yt-stop').addEventListener('click', ytStopAll); // v1.9.37：全部停止播放
     $('#btn-yt-cycle').addEventListener('click', ytCycleToggle); // v1.15.0：循環靜音測試（靜音5秒→打開10秒循環）
     $('#yt-pre-sec').addEventListener('change', ytPreSecChange); // v1.17.0：片尾提前靜音門檻（v1.18.0：3／5／8／10／15 秒）
+    if ($('#yt-timer-sec')) {
+      $('#yt-timer-sec').addEventListener('input', ytTimerOnEdit); // v1.23.0：播放定時（秒）
+      $('#yt-timer-sec').addEventListener('change', ytTimerOnEdit);
+    }
     window.addEventListener('message', ytProgressOnMessage); // v1.9.37：收 infoDelivery 記播放進度
     // v1.9.33：音量滑桿接線與 window message 監聽已移除（iPhone 實測沒作用，使用者裁示移除）
     // 名人查詢（靜態內建清單，v1.7.0 暫緩：HTML 未含名人分頁時略過接線）
