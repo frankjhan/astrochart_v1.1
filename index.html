@@ -531,8 +531,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.21.0</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.21.0（2026-12-20）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.22.0</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube ・ v1.22.0（2026-12-21）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -3199,6 +3199,7 @@ function pillFortune(pillar) {
 }
 
 // ---- v1.11.0：八字解讀說明（核心版：日主特質、五行強弱與喜用方向、十神基本說明）----
+// v1.22.0：新增「日支特質」區塊與「地支說明」清單（12 地支各一句特質＋本盤出現次數）。
 // 比照占星解讀的白話開關：每段同時提供「術語（.bazi-i-tech）」與「白話（.bazi-i-plain）」，
 // 預設只顯示術語；按「白話」鈕後 .bazi-interp 加 .plain-on（白話在上、術語以較小灰字並列在下）。
 // 切換事件由 app.js 委派 #bazi-chart 的 .bazi-plain-toggle。內容為規則式文字，不依賴引擎新增欄位。
@@ -3243,6 +3244,66 @@ const STEM_TRAITS = {
     tech: '日主癸水，屬陰水，如雨露溪水：溫潤、細膩、直覺與想像力豐富，善於觀察與滲透；缺點是情緒多變、容易想太多，需要陽光與穩定的支持。',
     plain: '你像清晨的雨露：溫柔、細心、直覺很準，常常能感受到別人沒說出口的情緒。你容易因為想太多而心情起伏，記得讓自己多曬曬太陽、和信任的人聊聊。',
   },
+};
+
+// v1.22.0：地支特質字典（12 地支各一句主氣五行＋生肖＋性格傾向；術語＋白話）
+// 用於「日支特質」區塊與「地支說明」清單；順序見 BRANCH_GLYPH_ORDER（子→亥）。
+const BRANCH_TRAITS = {
+  子: {
+    tech: '子屬陽水，生肖鼠，位居北方，水氣最純：主智慧、機敏、交際與適應力，反應快、善於溝通；惟水主流動，思慮較多、變化較大。',
+    plain: '子像清澈的湖水：聰明、靈活、人緣好，什麼環境都能應付。只是想法多、變得也快，記得選定方向專心前進。',
+  },
+  丑: {
+    tech: '丑屬陰土，生肖牛，季冬之支，內藏水金：主穩重、耐力、儉樸與積累，做事有恆、能打逆風球；惟性情內斂固執，需火來溫暖方能舒展。',
+    plain: '丑像冬天蘊藏養分的厚土：穩、有耐心，認定一件事就慢慢做到底。踏實是長處，但別太固執，偶爾聽聽別人的建議。',
+  },
+  寅: {
+    tech: '寅屬陽木，生肖虎，孟春之支，木氣方盛：主開創、行動與企劃力，有衝勁、敢承擔，自帶帶頭的氣質；惟性急、不耐等待。',
+    plain: '寅像春天剛冒出的新枝：有幹勁、敢衝，想做的事就會去做。行動力是天賦，只是別急著看結果，給自己一點生長的空間。',
+  },
+  卯: {
+    tech: '卯屬陰木，生肖兔，位居東方，仲春木旺：主溫和、審美、人際與協作，心思細膩、善體人意；惟決斷較弱，容易遷就別人。',
+    plain: '卯像春風中的花草：溫柔、有美感，人際關係是你的強項。你懂得體諒別人，但記得自己的需求也同樣重要。',
+  },
+  辰: {
+    tech: '辰屬陽土，生肖龍，季春之支，內藏水木，為水庫：主格局、企劃與變化，胸懷大志、能屈能伸；惟處境與情緒多變，需要穩定的錨點。',
+    plain: '辰像春天帶雨的雲：有企圖心、想做大事，想法和情緒也豐富多變。潛力很高，記得替自己留一個不變的原則當支柱。',
+  },
+  巳: {
+    tech: '巳屬陰火，生肖蛇，孟夏之支，火氣漸旺：主細膩、謀略與專注，外冷內熱、思慮周詳，善於等待最佳時機；惟多疑、心事藏得住。',
+    plain: '巳像室裡的暖光：安靜但很有能量，看清楚全局才出手。冷靜是優勢，只是別把心事藏太深，適度表達讓人更靠近你。',
+  },
+  午: {
+    tech: '午屬陽火，生肖馬，位居南方，仲夏火旺：主熱情、行動與表達，開朗直接、感染力強，樂於照顧別人；惟性急、脾氣來得快，耐性有限。',
+    plain: '午像正午的陽光：熱情的、直接的，走到哪裡都帶得動氣氛。你願意付出也敢表現，只是脾氣來得快，衝出去之前記得停半拍。',
+  },
+  未: {
+    tech: '未屬陰土，生肖羊，季夏之支，內藏火木，為木庫：主溫和、包容與藝術感，心地柔軟、重情盡責；惟心思敏感、容易想太多。',
+    plain: '未像夏末溫熱的田土：包容、體貼，對人很有耐心，也帶藝術氣質。你重感情、肯付出，但別把別人的情緒都攬在身上。',
+  },
+  申: {
+    tech: '申屬陽金，生肖猴，孟秋之支，內藏壬水，金氣始銳：主機巧、行動與應變，頭腦快、手段活，善於把握機會；惟容易三分鐘熱度。',
+    plain: '申像初秋的利器：聰明、反應快，機會來了抓得比誰都快。彈性是優勢，只是別太容易膩，把興趣做深會是更大的收成。',
+  },
+  酉: {
+    tech: '酉屬陰金，生肖雞，位居西方，仲秋金氣最純：主果決、原則與審美，講究精度、是非分明，做事有一板一眼的標準；惟標準高、容易挑剔。',
+    plain: '酉像打磨完成的金器：精準、愛美、講原則，做事有一整套標準。要求是實力的保證，但對別人留一點彈性，關係會更順。',
+  },
+  戌: {
+    tech: '戌屬陽土，生肖狗，季秋之支，內藏金火，為火庫：主忠義、責任與保護，重承諾、挺自己人，外剛內柔；惟固執、防衛心較重。',
+    plain: '戌像深秋厚重的堤岸：忠誠、有責任感，對重要的人極度維護。你的可靠大家都看得見，只是防衛心別太厚，放心讓人靠近。',
+  },
+  亥: {
+    tech: '亥屬陰水，生肖豬，孟冬之支，內藏甲木，水氣歸藏：主豁達、福氣與想像力，心胸寬、不記仇，生活感與口福佳；惟易滿足現狀、惰性較大。',
+    plain: '亥像冬夜的海：表面平靜，裡面藏著無限的想像。你心寬、有福氣，人也好相處，只是別太舒服待在同一個地方，偶爾逼自己往前一步。',
+  },
+};
+
+// v1.22.0：日支框架（日柱地支＝配偶宮，反映伴侶互動、內在自我與中年運）；
+// 日支特質區塊＝此框架＋該支的 BRANCH_TRAITS 文字組合而成。
+const DAY_BRANCH_FRAME = {
+  tech: '日支為配偶宮，主伴侶相處與家庭狀況，也反映內在性格與中年運（約35～48歲）。',
+  plain: '日柱的地支代表你的內在性格和你在感情裡的樣子，也大致對應中年的運勢。',
 };
 
 // 十神字典（順序：比肩→劫財→食神→傷官→偏財→正財→七殺→正官→偏印→正印；對應 bazi.js tenGod）
@@ -3318,6 +3379,11 @@ function elementControlling(el) {
 // 日主特質（術語＋白話）；未知天干回 null
 function baziStemTrait(glyph) {
   return STEM_TRAITS[glyph] || null;
+}
+
+// v1.22.0：地支特質（術語＋白話）；未知地支回 null
+function baziBranchTrait(glyph) {
+  return BRANCH_TRAITS[glyph] || null;
 }
 
 // 五行強弱與喜用方向（簡化規則：天干＋地支藏干計數）
@@ -3436,6 +3502,49 @@ function renderBaziInterpretation(chart) {
       + '<p class="bazi-i-tech">' + t.tech + '</p></li>';
   }
 
+  // v1.22.0：日支特質（日柱地支＝配偶宮）＝日支框架＋該支特質；地支未知時只留框架
+  const dayPillar = (chart.pillars || [])[2];
+  const dayBranchGlyph = dayPillar && dayPillar.branch ? dayPillar.branch.glyph : '';
+  const dayBranchTrait = BRANCH_TRAITS[dayBranchGlyph] || null;
+  let dayBranchHtml = '';
+  if (dayBranchTrait) {
+    const dbEl = BRANCH_ELEMENT[dayBranchGlyph] || 'EARTH';
+    const dbYang = BRANCH_GLYPH_ORDER.indexOf(dayBranchGlyph) % 2 === 0 ? '陽' : '陰';
+    dayBranchHtml = '<div class="bazi-i-block"><div class="bazi-i-title">日支特質：<b style="color:' + ELEMENT_COLORS[dbEl] + '">' + dayBranchGlyph + '</b>'
+      + ELEMENT_LABEL[dbEl] + '（' + dbYang + ELEMENT_LABEL[dbEl] + '）</div>'
+      + '<p class="bazi-i-plain">' + DAY_BRANCH_FRAME.plain + dayBranchTrait.plain + '</p>'
+      + '<p class="bazi-i-tech">' + DAY_BRANCH_FRAME.tech + dayBranchTrait.tech + '</p></div>';
+  } else {
+    // 地支缺漏或未知：只保留日支框架，不顯示該支特質
+    dayBranchHtml = '<div class="bazi-i-block"><div class="bazi-i-title">日支特質</div>'
+      + '<p class="bazi-i-plain">' + DAY_BRANCH_FRAME.plain + '</p>'
+      + '<p class="bazi-i-tech">' + DAY_BRANCH_FRAME.tech + '</p></div>';
+  }
+
+  // v1.22.0：地支說明清單——本盤四柱地支出現次數（主氣，每柱計一次）
+  const branchCounts = {};
+  (chart.pillars || []).forEach((p) => {
+    const g = p.branch && p.branch.glyph;
+    if (g) branchCounts[g] = (branchCounts[g] || 0) + 1;
+  });
+  const presentBranches = BRANCH_GLYPH_ORDER.filter((g) => branchCounts[g]);
+  const branchPresentLine = presentBranches.length
+    ? '本盤四柱地支出現：' + presentBranches.map((g) => `${g} ${branchCounts[g]}`).join('、') + '。'
+    : '本盤無地支資料。';
+
+  let branchesHtml = '';
+  for (const g of BRANCH_GLYPH_ORDER) {
+    const t = BRANCH_TRAITS[g];
+    if (!t) continue;
+    const n = branchCounts[g] || 0;
+    const el = BRANCH_ELEMENT[g] || 'EARTH';
+    branchesHtml += '<li class="bazi-god"><div class="bazi-god-head"><b style="color:' + ELEMENT_COLORS[el] + '">' + g + '</b>'
+      + (n ? '<span class="bazi-god-mark">本盤 ' + n + '</span>' : '')
+      + '</div>'
+      + '<p class="bazi-i-plain">' + t.plain + '</p>'
+      + '<p class="bazi-i-tech">' + t.tech + '</p></li>';
+  }
+
   return '<div class="bazi-interp">'
     + '<div class="bazi-interp-head"><span class="bazi-interp-title">八字解讀說明</span>'
     + '<span class="bazi-interp-note">五行強弱以四柱天干＋藏干計數簡化判斷，僅供參考</span>'
@@ -3444,12 +3553,16 @@ function renderBaziInterpretation(chart) {
     + dmName + '（' + yy + dmName + '）</div>'
     + '<p class="bazi-i-plain">' + trait.plain + '</p>'
     + '<p class="bazi-i-tech">' + trait.tech + '</p></div>'
+    + dayBranchHtml
     + '<div class="bazi-i-block"><div class="bazi-i-title">五行強弱與喜用方向</div>'
     + '<p class="bazi-i-plain">' + balPlain + '</p>'
     + '<p class="bazi-i-tech">' + balTech + '</p></div>'
     + '<div class="bazi-i-block"><div class="bazi-i-title">十神說明</div>'
     + '<p class="bazi-i-present">' + presentLine + '</p>'
     + '<ul class="bazi-god-list">' + godsHtml + '</ul></div>'
+    + '<div class="bazi-i-block"><div class="bazi-i-title">地支說明</div>'
+    + '<p class="bazi-i-present">' + branchPresentLine + '</p>'
+    + '<ul class="bazi-god-list">' + branchesHtml + '</ul></div>'
     + '</div>';
 }
 
