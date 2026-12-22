@@ -546,8 +546,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.27.0</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube＋音頻 ・ v1.27.0（2026-12-22）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.28.0</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube＋音頻 ・ v1.28.0（2026-12-22）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -763,7 +763,7 @@ tr:last-child td { border-bottom: none; }
     <div class="panel" id="yt-frame-host3" style="padding:0 12px;"></div>
     <div class="sub" style="margin-top:8px;">此區需要網路。部分影片禁止嵌入，若下方空白請按 ↗（新視窗開啟）。貼上 YouTube 網址後按 ▶ 載入（或直接按 Enter）。支援播放清單網址（list＝），清單會一支接一支連續播放。上方「帶入載入」可一次貼 3 個網址（一行一個），帶入三個播放器並同時載入。「顯示字幕」對所選播放器開啟字幕（該影片需有字幕軌或自動字幕；切換後若已載入會重新嵌入、從頭播放）。「全黑聽聲音」把畫面變全黑（狀態列區域也蓋黑）、YouTube 聲音繼續播放；長按螢幕約 0.7 秒恢復（單下點到不會退出，防誤觸）。「全部播放」讓所有已載入播放器同時開始播放、「全部靜音」同時無聲（再按一次恢復聲音）、「全部暫停」同時暫停（停在原位、之後可繼續播）。「播放定時（秒）」填 0 代表無限播放，填大於 0 的秒數後按「全部播放」會開始倒數（三個播放器共用同一個計時器），倒數完自動全部暫停，欄位會記住上次輸入的秒數。影片結束前 3 秒會自動全部靜音。播放進度會自動記錄：同一網址重新載入時會自動從上次位置續播。</div>
   </section>
-  <!-- v1.27.0：音頻分頁（第七分頁）——雙頻率（各自 0–1200 Hz）純音＋全黑聽聲音；Web Audio API，離線可用 -->
+  <!-- v1.28.0：音頻分頁（第七分頁）——雙頻率（各自 0–1200 Hz）純音＋全黑聽聲音＋播放時保持螢幕亮著；Web Audio API，離線可用 -->
   <section id="tab-tone" class="hidden">
     <details class="card" open><summary>音頻產生器（雙頻率 0–1200 Hz）</summary><div class="panel">
       <div class="row">
@@ -786,7 +786,7 @@ tr:last-child td { border-bottom: none; }
         <div class="field tone-wide"><label for="tone-volume">音量（<span id="tone-vol-val">30</span>%）</label><input type="range" id="tone-volume" min="0" max="100" step="1" value="30"></div>
       </div>
       <div class="sub" id="tone-status" aria-live="polite">已停止（440 Hz＋660 Hz）</div>
-      <div class="sub" style="margin-top:8px;">兩個頻率同時發聲（正弦波），各自可調 0 到 1200 Hz；0 Hz 無聲，音量兩頻率共用。建議先用較低音量或喇叭試聽，長時間收聽請避免大聲。切到其他分頁時會自動停止。「全黑聽聲音」在未播放時會先開始播放，再蓋上全黑畫面；長按螢幕約 0.7 秒或按 Esc 恢復。</div>
+      <div class="sub" style="margin-top:8px;">兩個頻率同時發聲（正弦波），各自可調 0 到 1200 Hz；0 Hz 無聲，音量兩頻率共用。建議先用較低音量或喇叭試聽，長時間收聽請避免大聲。切到其他分頁時會自動停止。「全黑聽聲音」在未播放時會先開始播放，再蓋上全黑畫面；長按螢幕約 0.7 秒或按 Esc 恢復。播放時會自動保持螢幕亮著（支援 Wake Lock 的瀏覽器），避免手機休眠後系統暫停聲音；若裝置不支援，請延長螢幕休眠時間。</div>
     </div></details>
   </section>
   <!-- 名人查詢分頁（v1.7.0 暫緩：資料尚未策展，代碼留在 celebrity.js／celebrity-data.js，
@@ -5367,9 +5367,20 @@ function createTonePlayer(options = {}) {
     return currentVolume;
   }
 
+  // 播放中若 AudioContext 被系統暫停（例如螢幕休眠、來電中斷），嘗試恢復
+  function resume() {
+    if (!playing || !ctx || ctx.state !== 'suspended' || typeof ctx.resume !== 'function') return false;
+    try {
+      const p = ctx.resume();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+      return true;
+    } catch (e) { return false; }
+  }
+
   return {
     start,
     stop,
+    resume,
     setFrequency,
     setVolume,
     isPlaying: () => playing,
@@ -5381,6 +5392,58 @@ function createTonePlayer(options = {}) {
 let toneUiPlayer = null;
 let toneUiSyncStopped = null;
 let toneUiReady = false;
+// v1.28.0：播放時保持螢幕亮著，避免 Android 螢幕休眠後系統暫停 Web Audio 而「自己關掉」
+let toneUiWakeLock = null;
+let toneUiWakePending = false;
+let toneUiWakeTimer = null;
+
+function toneCanWake() {
+  return typeof navigator !== 'undefined' && !!navigator.wakeLock
+    && typeof document !== 'undefined' && document.visibilityState !== 'hidden';
+}
+
+function toneAcquireWake() {
+  if (!toneUiPlayer || !toneUiPlayer.isPlaying() || !toneCanWake() || toneUiWakeLock || toneUiWakePending) return;
+  toneUiWakePending = true;
+  let p;
+  try { p = navigator.wakeLock.request('screen'); } catch (e) { toneUiWakePending = false; return; }
+  Promise.resolve(p).then((lock) => {
+    toneUiWakePending = false;
+    // 期間若已停止播放或頁面變隱藏，立刻釋放剛拿到的鎖
+    if (!toneUiPlayer || !toneUiPlayer.isPlaying() || document.visibilityState === 'hidden') {
+      try { lock.release().catch(() => {}); } catch (e) { /* 忽略 */ }
+      return;
+    }
+    toneUiWakeLock = lock;
+    // 系統可能隨時收回（例如切到別的 App、低電量模式）——收到 release 就清參照，交給巡檢重搶
+    if (typeof lock.addEventListener === 'function') {
+      lock.addEventListener('release', () => {
+        if (toneUiWakeLock === lock) toneUiWakeLock = null;
+      });
+    }
+  }).catch(() => { toneUiWakePending = false; /* 不支援或被拒時忽略 */ });
+}
+
+function toneStopWake() {
+  if (toneUiWakeTimer) { clearInterval(toneUiWakeTimer); toneUiWakeTimer = null; }
+  if (toneUiWakeLock) {
+    try { toneUiWakeLock.release().catch(() => {}); } catch (e) { /* 忽略 */ }
+    toneUiWakeLock = null;
+  }
+  toneUiWakePending = false;
+}
+
+function toneStartWake() {
+  toneAcquireWake();
+  // 每 2 秒巡檢：Wake Lock 被系統收回時重搶，AudioContext 被暫停時嘗試恢復
+  if (!toneUiWakeTimer) {
+    toneUiWakeTimer = setInterval(() => {
+      if (!toneUiPlayer || !toneUiPlayer.isPlaying()) return;
+      toneUiPlayer.resume();
+      toneAcquireWake();
+    }, 2000);
+  }
+}
 
 // UI 接線（#tab-tone）；由 App.start() 呼叫一次。缺少任何元素時靜默略過（向後相容）。
 function toneInitUi() {
@@ -5458,10 +5521,12 @@ function toneInitUi() {
     }
     syncButton();
     syncStatus();
+    toneStartWake();
     return true;
   }
 
   function stopPlayback() {
+    toneStopWake();
     toneUiPlayer.stop();
     playing = false;
     syncButton();
@@ -5500,16 +5565,25 @@ function toneInitUi() {
   volInput.addEventListener('input', () => applyVol(volInput.value));
 
   toneUiSyncStopped = () => {
+    toneStopWake();
     playing = false;
     syncButton();
     syncStatus();
   };
+  // 切回前景時若仍在播放，重新取得螢幕喚醒鎖並嘗試恢復被系統暫停的音訊
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && playing) {
+      toneUiPlayer.resume();
+      toneAcquireWake();
+    }
+  });
   syncButton();
   syncStatus();
 }
 
 // 停止播放並同步 UI（切離音頻分頁或頁面隱藏時呼叫）
 function toneStop() {
+  toneStopWake();
   if (toneUiPlayer) toneUiPlayer.stop();
   if (toneUiSyncStopped) toneUiSyncStopped();
 }
