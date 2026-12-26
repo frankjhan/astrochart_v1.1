@@ -546,8 +546,8 @@ tr:last-child td { border-bottom: none; }
 <body>
 <header>
   <div class="head-text">
-    <h1>AstroChart 星盤<span class="ver">v1.28.0</span></h1>
-    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube＋音頻 ・ v1.28.0（2026-12-22）</div>
+    <h1>AstroChart 星盤<span class="ver">v1.29.0</span></h1>
+    <div class="sub">單檔離線版 ・ 西洋本命盤＋流年行運＋推運＋八字＋塔羅＋YouTube＋音頻 ・ v1.29.0（2026-12-26）</div>
   </div>
   <!-- v1.9.2：字級／介面顏色／命盤庫工具移到標題列右上角（使用者要求） -->
   <div class="head-tools" role="toolbar" aria-label="工具">
@@ -5013,6 +5013,7 @@ const WHEEL_COLORS = {
   retro: 'rgb(221,139,71)',
   selected: 'rgb(205,157,76)',
   planetText: 'rgb(255,255,255)',
+  refPoint: 'rgb(140,148,164)',  // v1.29.0 覆蓋輪的本命參考點（淡灰，內圈相位線端點）
 };
 
 // 星座名稱（熱帶／恆星黃道；Android signNames／siderealSignNames 同源）
@@ -5106,6 +5107,8 @@ function describePlanet(chart, index) {
  *   overlay（v1.7.0 流年／推運星盤輪）＝{ points, aspects }：提供時行星環改畫 overlay.points、
  *   內圈相位線改畫 overlay.aspects（shape 同 chart.aspects：{first, second, kind}），
  *   框架（星座圈、宮位線、宮號、ASC）仍用 chart（本命）；selected 為 overlay.points 索引。
+ *   v1.29.0：有 overlay 時，相位線涉及的本命星（second）另以淡灰小圓＋簡稱畫在
+ *   r×0.49 內圈（本命參考點），讓相位線本命端不再「騰空」。
  *   theme（v1.8.0 黑灰模式）＝'dark' 時上升／宮號文字改用亮色（WHEEL_DARK_COLORS）。
  */
 function drawWheel(ctx, chart, opts = {}) {
@@ -5170,6 +5173,32 @@ function drawWheel(ctx, chart, opts = {}) {
     ctx.stroke();
   });
   ctx.globalAlpha = 1;
+
+  // 本命參考點（v1.29.0，僅覆蓋層）：本命星沒有畫在覆蓋輪的行星環上，
+  // 相位線本命端會「騰空」對不到星。這裡在 r×0.49 內圈把「有相位涉及的本命星」
+  // 以淡灰小圓＋簡稱畫出來，讓每條相位線的兩端都有可見的星點可對照。
+  if (overlay && overlay.aspects) {
+    const seen = new Set();
+    ctx.globalAlpha = 0.6;
+    aspList.forEach((asp) => {
+      const n = asp.second;   // 覆蓋層相位約定：first＝行運／推運星、second＝本命星（app.js 組法）
+      if (!n || seen.has(n.spec.shortName)) return;
+      seen.add(n.spec.shortName);
+      const a = wheelAngle(n.longitude, chart.asc);
+      const x = cx + Math.cos(a) * r * 0.49;
+      const y = cy + Math.sin(a) * r * 0.49;
+      ctx.beginPath();
+      ctx.arc(x, y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = WHEEL_COLORS.refPoint;
+      ctx.fill();
+      ctx.fillStyle = WHEEL_COLORS.planetText;
+      ctx.font = 'bold 9px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(n.spec.shortName, x, y);
+    });
+    ctx.globalAlpha = 1;
+  }
 
   // 星座名（r×0.88，元素色）
   const names = wheelSignNames(chart.sidereal);
@@ -5808,6 +5837,7 @@ function drawWheelNow() {
 
 // 流年星盤輪（v1.7.0）：本命宮位框架＋行運 12 星覆蓋；相位線＝行運星 vs 本命星。
 // 行運盤本身沒有 cusps／asc／sidereal，框架一律借本命盤；說明行用行運星自己的宮位。
+// v1.29.0：相位線涉及的本命星以淡灰參考點畫在內圈（wheel.js 繪製），線端不再騰空。
 function drawTransitWheel() {
   if (!state.natal || !state.transit) return;
   const t = state.transit;
@@ -5822,6 +5852,7 @@ function drawTransitWheel() {
 }
 
 // 推運星盤輪（v1.7.0）：本命宮位框架＋推運 12 星覆蓋；相位線＝推運星 vs 本命星。
+// v1.29.0：相位線涉及的本命星以淡灰參考點畫在內圈（wheel.js 繪製），線端不再騰空。
 function drawProgWheel() {
   if (!state.natal || !state.prog.chart) return;
   const ch = state.prog.chart;
